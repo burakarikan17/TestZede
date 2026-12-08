@@ -35,7 +35,7 @@ pandas + Jinja2 (rapor) · scikit-learn (tahmin)
 Gereksinim: Python **3.11**, Git. TestGenEval koşuları için Docker (opsiyonel).
 
 ```bash
-git clone <repo-url> testzede
+git clone https://github.com/burakarikan17/TestZede.git testzede
 cd testzede
 python -m venv .venv
 ```
