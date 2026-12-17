@@ -66,9 +66,10 @@ def test_run_outcomes_empty_list_matches_run_tests():
 
 
 def test_run_outcomes_timeout_matches_run_tests():
-    loop = [_t("loop", "def test_loop():\n    while True:\n        pass")]
-    assert run_outcomes(_unit(), loop, timeout=1.0) == {"loop": "timeout"}
-    assert run_tests(_unit(), loop, timeout=1.0).test_outcomes == {"loop": "timeout"}
+    tests = [_t("loop", "def test_loop():\n    while True:\n        pass"), _t("fast", PASS)]
+    expected = {"loop": "timeout", "fast": "passed"}
+    assert run_outcomes(_unit(), tests, timeout=3.0) == expected
+    assert run_tests(_unit(), tests, timeout=3.0).test_outcomes == expected
 
 
 def test_run_outcomes_broken_source_is_error_not_raise():

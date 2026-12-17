@@ -1,3 +1,5 @@
+import pytest
+
 from testzede.domain.models import CodeUnit, TestCase
 from testzede.execution.coverage_runner import run_tests
 
@@ -62,21 +64,36 @@ def test_mixed_suite_classifies_every_test_independently():
     assert r.covered_branches == {(2, 3), (2, 4)}  # başarısız testler de kodu çalıştırdı
 
 
-def test_timeout_marks_every_test_timeout_even_the_fast_ones():
-    # Mevcut davranış: zaman aşımında tek tek ayrım yapılmaz, tüm testler "timeout" olur.
+@pytest.mark.parametrize(
+    ("interrupted_code", "outcome"),
+    [
+        ("def test_loop():\n    while True:\n        pass", "timeout"),
+        ("while True:\n    pass\ndef test_unreachable():\n    pass", "timeout"),
+        ("import os\ndef test_exit():\n    os._exit(7)", "error"),
+    ],
+    ids=["test-timeout", "collection-timeout", "process-exit"],
+)
+def test_interrupted_test_preserves_completed_results_and_runs_pending_tests(
+    interrupted_code, outcome
+):
     r = run_tests(
         _unit(),
         [
-            _t("fast", "def test_fast():\n    assert f(1) == 1"),
-            _t("loop", "def test_loop():\n    while True:\n        pass"),
+            _t(
+                "before",
+                "from pathlib import Path\ndef test_before():\n"
+                "    Path('ran').touch(exist_ok=False)\n    assert f(1) == 1",
+            ),
+            _t("interrupted", interrupted_code),
+            _t("after", "def test_after():\n    assert f(-1) == 2"),
         ],
-        timeout=1.0,
+        timeout=3.0,
     )
-    assert r.test_outcomes == {"fast": "timeout", "loop": "timeout"}
-    assert r.stats.compiled == 2
-    assert r.covered_lines == frozenset()
-    assert r.coverage.total_lines == 0
-    assert r.stats.execution_time_s < 10
+    assert r.test_outcomes == {"before": "passed", "interrupted": outcome, "after": "passed"}
+    assert r.stats.compiled == (3 if outcome == "timeout" else 2)
+    assert r.covered_lines == {1, 2, 3, 4}
+    assert r.covered_branches == {(2, 3), (2, 4)}
+    assert r.coverage.per_function["f"] == 1.0
 
 
 def test_broken_source_collapses_every_test_to_error():
