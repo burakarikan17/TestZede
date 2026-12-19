@@ -5,13 +5,14 @@ from __future__ import annotations
 import ast
 import json
 import os
+import signal
 import subprocess
 import sys
 import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from testzede.domain.models import CodeUnit
 
@@ -36,6 +37,52 @@ def child_env() -> dict[str, str]:
         for key, value in os.environ.items()
         if not key.upper().startswith(_COVERAGE_ENV_PREFIXES)
     }
+
+
+def _kill_tree(proc: subprocess.Popen) -> None:
+    """Süreci ve torunlarını öldürür; sonra zombi bırakmamak için bekler."""
+    if sys.platform == "win32":
+        try:
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                check=False,
+                timeout=10,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except (OSError, subprocess.SubprocessError):
+            pass  # taskkill başarısızsa proc.kill() yedeği devreye girer
+    else:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+    proc.kill()
+    proc.wait()
+
+
+def run_killing_tree(
+    cmd: list[str], *, timeout: float, **kwargs: Any
+) -> subprocess.CompletedProcess:
+    """``subprocess.run(check=False, timeout=...)`` gibi; timeout'ta tüm süreç ağacını öldürür.
+
+    Yalnızca doğrudan çocuğu öldürmek torunları canlı bırakır (CPU yer, Windows'ta geçici
+    dizindeki dosyaları kilitler). Timeout'ta ``subprocess.TimeoutExpired`` yükseltilir.
+    """
+    if sys.platform == "win32":
+        kwargs["creationflags"] = (
+            kwargs.get("creationflags", 0) | subprocess.CREATE_NEW_PROCESS_GROUP
+        )
+    else:
+        kwargs["start_new_session"] = True
+    with subprocess.Popen(cmd, **kwargs) as proc:
+        try:
+            stdout, stderr = proc.communicate(timeout=timeout)
+        except BaseException:
+            _kill_tree(proc)
+            raise
+        return subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
 
 
 # Alt süreçte çalışır. Sonucu stdout yerine dosyaya yazar: hedef kod print edebilir.
@@ -119,9 +166,8 @@ def call_function(unit: CodeUnit, args_repr: str, *, timeout: float = 2.0) -> Ca
                 str(GENERATOR_LIMIT),
             ]
             try:
-                proc = subprocess.run(
+                proc = run_killing_tree(
                     cmd,
-                    check=False,
                     cwd=tmp,
                     env=child_env(),
                     timeout=timeout,

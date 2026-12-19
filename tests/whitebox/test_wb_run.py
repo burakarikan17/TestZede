@@ -1,7 +1,7 @@
 """White-box testler: ``coverage_runner._run`` karar noktaları.
 
 Hedef: ``_run(unit, tests, timeout)``. Testler kaynak okunarak, her kararın iki yönü
-(true/false) çalıştırılacak şekilde tasarlandı. Alt süreç ``subprocess.run`` mock'lanarak
+(true/false) çalıştırılacak şekilde tasarlandı. Alt süreç ``run_killing_tree`` mock'lanarak
 taklit edilir; böylece dallar hızlı ve deterministik tetiklenir.
 
 Karar noktaları ve neden:
@@ -11,8 +11,8 @@ Karar noktaları ve neden:
   kalmadığında alt süreç başlatmadan erken dönüş (true) ve devam (false).
 - ``if unit.entry_point``                      -> BRANCH coverage: başlıktaki ``from target
   import <fn>`` satırı yalnızca entry_point varsa eklenir.
-- ``except subprocess.TimeoutExpired``         -> STATEMENT + BRANCH coverage: zaman aşımında
-  tüm çalıştırılabilir testler "timeout" olur ve ``None`` coverage verisi döner.
+- ``except subprocess.TimeoutExpired``         -> STATEMENT + BRANCH coverage: hiç ilerleme
+  satırı yazılmadan (başlatma) timeout olursa tüm bekleyenler tek koşuda "timeout" olur.
 - ``reported.get(i, "error")``                 -> PATH coverage: junit raporu üretilmediğinde
   (süreç çöktü) rapor edilmeyen her test "error" olur; raporlandığında gerçek sonuç kullanılır.
 - ``for i in runnable`` döngüsü                -> LOOP coverage: 0, 1 ve çok sayıda öğe.
@@ -43,7 +43,7 @@ def _t(name: str, code: str) -> TestCase:
 
 
 class _FakeRun:
-    """``subprocess.run`` yerine geçer; çağrıları kaydeder, istenirse istisna fırlatır."""
+    """``run_killing_tree`` yerine geçer; çağrıları kaydeder, istenirse istisna fırlatır."""
 
     def __init__(self, raises: BaseException | None = None) -> None:
         self.calls: list[list[str]] = []
@@ -58,7 +58,7 @@ class _FakeRun:
 
 def test_syntax_error_branch_marks_error_and_valid_code_is_runnable(monkeypatch):
     fake = _FakeRun()
-    monkeypatch.setattr(coverage_runner.subprocess, "run", fake)
+    monkeypatch.setattr(coverage_runner, "run_killing_tree", fake)
     outcomes, _ = _run(_unit(), [_t("good", GOOD), _t("bad", BAD_SYNTAX)], timeout=5)
     assert outcomes[1] == "error"  # except SyntaxError dalı
     assert outcomes[0] == "error"  # else dalı: çalıştı ama rapor yok -> reported.get varsayılanı
@@ -67,7 +67,7 @@ def test_syntax_error_branch_marks_error_and_valid_code_is_runnable(monkeypatch)
 
 def test_no_runnable_tests_returns_early_without_subprocess(monkeypatch):
     fake = _FakeRun()
-    monkeypatch.setattr(coverage_runner.subprocess, "run", fake)
+    monkeypatch.setattr(coverage_runner, "run_killing_tree", fake)
     outcomes, data = _run(_unit(), [_t("a", BAD_SYNTAX), _t("b", "x = = 1")], timeout=5)
     assert outcomes == {0: "error", 1: "error"}
     assert data is None
@@ -76,23 +76,23 @@ def test_no_runnable_tests_returns_early_without_subprocess(monkeypatch):
 
 def test_empty_test_list_returns_early(monkeypatch):
     fake = _FakeRun()
-    monkeypatch.setattr(coverage_runner.subprocess, "run", fake)
+    monkeypatch.setattr(coverage_runner, "run_killing_tree", fake)
     assert _run(_unit(), [], timeout=5) == ({}, None)
     assert fake.calls == []
 
 
-def test_timeout_branch_marks_every_runnable_test_timeout(monkeypatch):
+def test_startup_timeout_without_progress_marks_all_pending_timeout_in_one_call(monkeypatch):
     fake = _FakeRun(raises=subprocess.TimeoutExpired(cmd="x", timeout=1))
-    monkeypatch.setattr(coverage_runner.subprocess, "run", fake)
+    monkeypatch.setattr(coverage_runner, "run_killing_tree", fake)
     outcomes, data = _run(_unit(), [_t("a", GOOD), _t("s", BAD_SYNTAX), _t("b", GOOD)], timeout=1)
     assert outcomes == {0: "timeout", 1: "error", 2: "timeout"}
     assert data is None
-    assert len(fake.calls) == 1  # timeout sonrası coverage json adımına geçilmez
+    assert len(fake.calls) == 1  # tek tek yeniden deneme yok
 
 
 def test_missing_junit_report_defaults_every_test_to_error(monkeypatch):
     fake = _FakeRun()  # alt süreç "başarılı" döner ama report.xml yazmaz
-    monkeypatch.setattr(coverage_runner.subprocess, "run", fake)
+    monkeypatch.setattr(coverage_runner, "run_killing_tree", fake)
     outcomes, data = _run(_unit(), [_t("a", GOOD), _t("b", GOOD)], timeout=5)
     assert outcomes == {0: "error", 1: "error"}
     assert data is None  # coverage.json da yok
@@ -107,7 +107,7 @@ def test_entry_point_branch_controls_import_header(monkeypatch, entry):
         written["test"] = (Path(cwd) / "test_0000.py").read_text(encoding="utf-8")
         return subprocess.CompletedProcess(cmd, 0)
 
-    monkeypatch.setattr(coverage_runner.subprocess, "run", fake_run)
+    monkeypatch.setattr(coverage_runner, "run_killing_tree", fake_run)
     _run(_unit(entry), [_t("a", "def test_a():\n    pass")], timeout=5)
     has_named_import = "from target import f\n" in written["test"]
     assert has_named_import is (entry is not None)

@@ -97,7 +97,7 @@ class _Recorder:
 
 def test_run_tests_passes_clean_env_to_pytest_and_coverage_json(monkeypatch, parent_cov):
     rec = _Recorder()
-    monkeypatch.setattr(coverage_runner.subprocess, "run", rec)
+    monkeypatch.setattr(coverage_runner, "run_killing_tree", rec)
     run_tests(_unit(), [PASS])
     assert len(rec.cmds) == 2  # coverage run + coverage json
     for env in rec.envs:
@@ -107,7 +107,7 @@ def test_run_tests_passes_clean_env_to_pytest_and_coverage_json(monkeypatch, par
 
 def test_run_outcomes_passes_clean_env(monkeypatch, parent_cov):
     rec = _Recorder()
-    monkeypatch.setattr(coverage_runner.subprocess, "run", rec)
+    monkeypatch.setattr(coverage_runner, "run_killing_tree", rec)
     run_outcomes(_unit(), [PASS])
     assert len(rec.envs) == 1
     assert not set(LEAKING) & set(rec.envs[0])
@@ -116,7 +116,7 @@ def test_run_outcomes_passes_clean_env(monkeypatch, parent_cov):
 
 def test_call_function_passes_clean_env(monkeypatch, parent_cov):
     rec = _Recorder()
-    monkeypatch.setattr(sandbox.subprocess, "run", rec)
+    monkeypatch.setattr(sandbox, "run_killing_tree", rec)
     call_function(_unit(), "(1,)")
     assert len(rec.envs) == 1
     assert rec.envs[0] is not None and not set(LEAKING) & set(rec.envs[0])
