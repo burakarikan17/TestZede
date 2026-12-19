@@ -87,7 +87,7 @@ def test_run_outcomes_internal_failure_never_raises(monkeypatch):
 
 
 class _Recorder:
-    """``subprocess.run`` yerine geçer; komutları ve anahtar argümanları kaydeder."""
+    """``run_killing_tree`` yerine geçer; komutları ve anahtar argümanları kaydeder."""
 
     def __init__(self) -> None:
         self.calls: list[tuple[list[str], dict]] = []
@@ -99,7 +99,7 @@ class _Recorder:
 
 def test_run_outcomes_makes_single_plain_pytest_call(monkeypatch):
     rec = _Recorder()
-    monkeypatch.setattr(coverage_runner.subprocess, "run", rec)
+    monkeypatch.setattr(coverage_runner, "run_killing_tree", rec)
     run_outcomes(_unit(), [_t("a", PASS)])
     assert len(rec.calls) == 1  # coverage json adımı yok
     cmd, kwargs = rec.calls[0]
@@ -113,7 +113,7 @@ def test_run_outcomes_makes_single_plain_pytest_call(monkeypatch):
 
 def test_run_tests_pytest_subprocess_disables_plugin_autoload(monkeypatch):
     rec = _Recorder()
-    monkeypatch.setattr(coverage_runner.subprocess, "run", rec)
+    monkeypatch.setattr(coverage_runner, "run_killing_tree", rec)
     run_tests(_unit(), [_t("a", PASS)])
     cmd, kwargs = rec.calls[0]
     assert "coverage" in cmd and "--branch" in cmd

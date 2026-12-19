@@ -19,7 +19,7 @@ from typing import Literal, cast
 from coverage import CoverageData
 
 from testzede.domain.models import CodeUnit, CoverageReport, RunStats, TestCase
-from testzede.execution.sandbox import TARGET_MODULE, child_env
+from testzede.execution.sandbox import TARGET_MODULE, child_env, run_killing_tree
 
 PROGRESS_ENV = "TESTZEDE_PROGRESS_DIR"
 
@@ -189,9 +189,8 @@ def _run_pytest(
     report.unlink(missing_ok=True)
     progress.unlink(missing_ok=True)
     try:
-        subprocess.run(
+        run_killing_tree(
             cmd,
-            check=False,
             cwd=tmp_dir,
             env={**_pytest_env(), PROGRESS_ENV: str(progress_dir)},
             timeout=timeout,
@@ -300,9 +299,8 @@ def _parse_junit(path: Path) -> dict[int, Outcome]:
 
 def _coverage_json(tmp_dir: Path) -> dict | None:
     out = tmp_dir / "coverage.json"
-    subprocess.run(
+    run_killing_tree(
         [sys.executable, "-I", "-m", "coverage", "json", "-q", "-o", str(out)],
-        check=False,
         cwd=tmp_dir,
         env=child_env(),
         timeout=30,
