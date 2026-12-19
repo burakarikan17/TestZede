@@ -447,7 +447,7 @@ STD 3.5 test kaydındaki (v0.3.1) "aynı çalıştırmadaki diğer testler de 'Z
 
 ## 7.4 Alt süreç sınırı (güvenlik)
 
-Alt süreç `python -I` (yalıtılmış mod) ile ve süre sınırıyla çalışır; shell kullanılmaz. Ancak dosya sistemi ve ağ erişimini kısıtlamaz; bir güvenlik izolasyonu değildir. Test ilerleme dosyası (§7.3) test kodunun kolayca sahte sonuç yazamaması için çalışma klasörünün dışında tutulur; yolu alt sürece ortam değişkeniyle verilir ve eklenti yüklenirken bu değişken silinir. Test kodu aynı süreçte çalıştığı için bu bir güvenlik önlemi değil, yalnızca kazara ya da kolay sahteciliğe karşı bir korumadır. Güvenilmeyen kod çalıştırılmamalıdır (Sözleşme 7.4, EK-C "Bilinen sınır").
+Alt süreç `python -I` (yalıtılmış mod) ile ve süre sınırıyla çalışır; shell kullanılmaz. Ancak dosya sistemi ve ağ erişimini kısıtlamaz; bir güvenlik izolasyonu değildir. Süre aşıldığında yalnızca alt süreç değil, onun başlattığı süreçler de öldürülür (`sandbox.run_killing_tree`: Windows'ta `taskkill /T`, diğer sistemlerde süreç grubu). Test ilerleme dosyası (§7.3) test kodunun kolayca sahte sonuç yazamaması için çalışma klasörünün dışında tutulur; yolu alt sürece ortam değişkeniyle verilir ve eklenti yüklenirken bu değişken silinir. Test kodu aynı süreçte çalıştığı için bu bir güvenlik önlemi değil, yalnızca kazara ya da kolay sahteciliğe karşı bir korumadır. Güvenilmeyen kod çalıştırılmamalıdır (Sözleşme 7.4, EK-C "Bilinen sınır").
 
 ## 7.5 Girdi doğrulama
 
