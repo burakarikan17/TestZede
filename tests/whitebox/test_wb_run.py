@@ -11,8 +11,8 @@ Karar noktaları ve neden:
   kalmadığında alt süreç başlatmadan erken dönüş (true) ve devam (false).
 - ``if unit.entry_point``                      -> BRANCH coverage: başlıktaki ``from target
   import <fn>`` satırı yalnızca entry_point varsa eklenir.
-- ``except subprocess.TimeoutExpired``         -> STATEMENT + BRANCH coverage: hangi testin
-  takıldığı bilinmiyorsa ayrı koşularla sonuç belirlenir.
+- ``except subprocess.TimeoutExpired``         -> STATEMENT + BRANCH coverage: hiç ilerleme
+  satırı yazılmadan (başlatma) timeout olursa tüm bekleyenler tek koşuda "timeout" olur.
 - ``reported.get(i, "error")``                 -> PATH coverage: junit raporu üretilmediğinde
   (süreç çöktü) rapor edilmeyen her test "error" olur; raporlandığında gerçek sonuç kullanılır.
 - ``for i in runnable`` döngüsü                -> LOOP coverage: 0, 1 ve çok sayıda öğe.
@@ -81,13 +81,13 @@ def test_empty_test_list_returns_early(monkeypatch):
     assert fake.calls == []
 
 
-def test_timeout_without_progress_retries_each_runnable_test(monkeypatch):
+def test_startup_timeout_without_progress_marks_all_pending_timeout_in_one_call(monkeypatch):
     fake = _FakeRun(raises=subprocess.TimeoutExpired(cmd="x", timeout=1))
     monkeypatch.setattr(coverage_runner.subprocess, "run", fake)
     outcomes, data = _run(_unit(), [_t("a", GOOD), _t("s", BAD_SYNTAX), _t("b", GOOD)], timeout=1)
     assert outcomes == {0: "timeout", 1: "error", 2: "timeout"}
     assert data is None
-    assert len(fake.calls) == 3  # ilk paket koşusu ve iki ayrı test koşusu
+    assert len(fake.calls) == 1  # tek tek yeniden deneme yok
 
 
 def test_missing_junit_report_defaults_every_test_to_error(monkeypatch):

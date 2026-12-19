@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import time
 
 from testzede.domain.models import CodeUnit, TestCase
 from testzede.execution import coverage_runner
@@ -128,3 +129,12 @@ def test_env_is_a_copy_and_os_environ_is_untouched(monkeypatch):
     assert env["TESTZEDE_MARKER"] == "1"
     assert env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] == "1"
     assert "PYTEST_DISABLE_PLUGIN_AUTOLOAD" not in os.environ
+
+
+def test_run_outcomes_stop_on_timeout_does_not_rerun_pending_tests():
+    loop = "def test_loop():\n    while True:\n        pass"
+    tests = [_t(f"loop{i}", loop) for i in range(4)]
+    start = time.perf_counter()
+    outcomes = run_outcomes(_unit(), tests, timeout=1.5, stop_on_timeout=True)
+    assert time.perf_counter() - start < 3.0  # 4 x timeout değil
+    assert outcomes == {f"loop{i}": "timeout" for i in range(4)}
