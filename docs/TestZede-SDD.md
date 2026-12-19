@@ -433,11 +433,21 @@ STD 3.8 test kaydındaki (durum 8.1) "birim sınırı veri seti başına uygulan
 
 ## 7.3 Zaman aşımı davranışı
 
-`run_tests` tüm testleri **tek bir** pytest alt sürecinde çalıştırır. Süre aşılırsa süreç sonlandırılır ve o çalıştırmadaki tüm çalıştırılabilir testler `timeout` işaretlenir; coverage verisi okunamadığı için boş döner. STD 3.5 test kaydındaki "aynı çalıştırmadaki diğer testler de 'Zaman aşımı' görünüyor (tek sandbox süreci)" notu bu tasarımın sonucudur. Uygulama çalışmaya devam eder. RL'de her adım tek bir test çalıştırdığı için bu durum yalnızca o adımı geçersiz yapar.
+`run_tests` testleri önce tek bir pytest alt sürecinde çalıştırır. Birden fazla test varsa `execution/_pytest_progress.py` geçici `conftest.py` olarak yüklenir. Bu eklenti her test modülünün durumunu çalışma klasörünün dışındaki ayrı bir geçici klasöre yazar ve coverage verisini her modülden sonra kaydeder. Süre aşılır ya da süreç çökerse:
+
+- biten testlerin sonucu ve o ana kadarki coverage korunur,
+- kesinti anında çalışan test `timeout` (süre aşımı) ya da `error` (çökme) işaretlenir,
+- kalan testler yeni bir alt süreçte çalıştırılır.
+
+Her alt süreç `timeout` süresini ayrı alır. Bu yüzden bir çağrı en kötü durumda (takılan test sayısı + 1) × `timeout` sürebilir. Hiç ilerleme kaydı yazılmadan süre aşılırsa (başlatma yavaşlığı) bekleyen tüm testler `timeout` olur ve yeniden deneme yapılmaz. Kesinti sonrası bozuk kalan coverage dosyası silinir; sonraki alt süreç coverage'ı baştan toplar.
+
+Mutasyon analizi `run_outcomes(..., stop_on_timeout=True)` kullanır. İlk zaman aşımında bekleyen testler de `timeout` işaretlenir ve mutant hemen `timeout` sayılır. Karar dışı testler (temel koşuda geçmeyenler) mutant koşusuna alınmaz.
+
+STD 3.5 test kaydındaki (v0.3.1) "aynı çalıştırmadaki diğer testler de 'Zaman aşımı' görünüyor (tek sandbox süreci)" notu bu değişiklikten önceki davranışı anlatır. Uygulama çalışmaya devam eder. RL'de her adım tek bir test çalıştırdığı için bu durum yalnızca o adımı geçersiz yapar.
 
 ## 7.4 Alt süreç sınırı (güvenlik)
 
-Alt süreç `python -I` (yalıtılmış mod) ile ve süre sınırıyla çalışır; shell kullanılmaz. Ancak dosya sistemi ve ağ erişimini kısıtlamaz; bir güvenlik izolasyonu değildir. Güvenilmeyen kod çalıştırılmamalıdır (Sözleşme 7.4, EK-C "Bilinen sınır").
+Alt süreç `python -I` (yalıtılmış mod) ile ve süre sınırıyla çalışır; shell kullanılmaz. Ancak dosya sistemi ve ağ erişimini kısıtlamaz; bir güvenlik izolasyonu değildir. Test ilerleme dosyası (§7.3) test kodunun kolayca sahte sonuç yazamaması için çalışma klasörünün dışında tutulur; yolu alt sürece ortam değişkeniyle verilir ve eklenti yüklenirken bu değişken silinir. Test kodu aynı süreçte çalıştığı için bu bir güvenlik önlemi değil, yalnızca kazara ya da kolay sahteciliğe karşı bir korumadır. Güvenilmeyen kod çalıştırılmamalıdır (Sözleşme 7.4, EK-C "Bilinen sınır").
 
 ## 7.5 Girdi doğrulama
 
