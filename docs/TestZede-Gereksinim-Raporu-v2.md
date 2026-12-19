@@ -84,7 +84,7 @@ Depoda ve git geçmişinde "Gereksinim Raporu v1" adlı bir belge bulunamadı. B
 | GER-034 | Python yalnızca 3.11 sürümü desteklenir. | Zorunlu | EK-B; README | İnceleme: `pyproject.toml` `requires-python = ">=3.11,<3.12"`; CI |
 | GER-035 | Önerilen donanım: 64 bit çok çekirdekli işlemci, 8 GB RAM, 5 GB boş disk, 1280 × 800 ve üzeri ekran (pencere 1200 × 780 açılır). | Zorunlu | EK-A | İnceleme: `gui/main_window.py` (`resize(1200, 780)`); mutantların paralel çalışması `mutation/engine.py` |
 | GER-036 | İnternet erişimi yalnızca ilk kurulumda, veri setlerini indirmek için gerekir. | Zorunlu | EK-A | İnceleme (ağ yalnızca `datasets/download.py`'de) |
-| GER-037 | Docker gerekmez. | Zorunlu | EK-B | İnceleme (kodda Docker kullanımı yok). README farklı yazıyor, bkz. §6 |
+| GER-037 | Docker gerekmez. | Zorunlu | EK-B | İnceleme (kodda Docker kullanımı yok). README düzeltildi, bkz. §6 |
 | GER-038 | Kütüphane bağımlılıkları `pyproject.toml`'da tanımlıdır (EK-B tablosu). | Zorunlu | EK-B | İnceleme. `gymnasium` listede var ama kodda kullanılmıyor, bkz. §6 |
 | GER-039 | Test üretiminde büyük dil modeli (LLM) kullanılmaz. | Zorunlu | Sözleşme 2.1; README | İnceleme (`rl/` yalnızca NumPy ve standart kütüphane kullanır); kabul testi STD 3.6 beklenen çıktı |
 | GER-040 | Veri setleri depoya eklenmez ve üçüncü kişilere dağıtılmaz. | Zorunlu | Sözleşme 4.4 | İnceleme: `.gitignore` (`data/raw/*`, `data/splits/*`, `reports/*`) |
@@ -102,7 +102,7 @@ README'deki puan tablosunda yer alan, yazılım dışı teslimlerdir (tür: kıs
 
 | Kimlik | Teslim | Puan | Kaynak | Durum / doğrulama |
 |---|---|---|---|---|
-| GER-048 | Yazılım Şartnamesi | 3 | README "Diğer teslimler" | Ekip kararı bekliyor: EK-A … EK-D bu teslimin yerine geçiyor mu? (§6, K1) |
+| GER-048 | Yazılım Şartnamesi | 3 | README "Diğer teslimler" | EK-A … EK-D (sözleşme ekleri) şartname sayıldı; Trello kartı PR #20 ile kapandı. Hocadan ayrıca doğrulanmadı (§6, K1) |
 | GER-049 | Task board | 2 | README | Trello depoda değil; doğrulanamadı |
 | GER-050 | UI/UX ve tasarım kalıpları | 2 | README | SDD §5.2–5.3 (tema, erişilebilirlik), §6 (kalıplar) |
 | GER-051 | STD: en az 5 test case | 3 | README | STD'de 9 test case (3.1–3.9), v0.3.1 kayıtları dolu |
@@ -212,12 +212,13 @@ Bu bölümdeki konularda karar verilmemiştir; yalnızca dayanaklar yazılmışt
 - Sözleşme 7.4: "Güvenlik yapılanması EK-C'de tanımlanmıştır."
 - README: "Diğer teslimler: Yazılım Şartnamesi (3), …"; görev dağılımında "Şartname" Burak Arıkan'a atanmış.
 - Bu rapor (GER-001 … GER-053) ekleri tek listede, kimlik ve doğrulama yöntemiyle topladığı için şartnamenin gereksinim bölümünü de karşılayabilir; ancak dersin "Yazılım Şartnamesi" için istediği biçim depoda yok, doğrulanamadı.
+- Durum: Trello'daki "Yazılım Şartnamesi" kartında açıklama ve kontrol listesi yoktur; tek kayıt, kartın PR #20 (`docs: sözleşme, STD ve kalite analizi rehberi`) ile `develop`'a alındığını belirten yorumdur. PR #20 açıklaması "Şartname 3 puan" kalemini hocanın verdiği sözleşme örneğine göre hazırlanan `TestZede-Sozlesme.docx` ve EK-A … EK-D ile karşılar. Hocanın iki örneği (`sözlesme_ornegi.doc`, `STD-Ornek.pdf`) sözleşme ve STD'dir; ayrı bir şartname şablonu verilmemiştir. Bu nedenle EK-A … EK-D şartname olarak sayılmıştır. Hocadan ayrı bir biçim istenirse yeniden açılır.
 
 **K2 — Kodla çelişen belge ifadeleri hangi belgede düzeltilecek?** SDD §9'daki T1–T10. ARCHITECTURE.md'deki ifadeler (T1–T3, T5–T8) koda uydurulmuştur; README, `pyproject.toml` ve sözleşme eklerindeki farklar açıktır; STD'deki fark (T10) kapanmıştır. Bu raporu doğrudan etkileyenler:
 
-- GER-037: EK-B "Docker: Gerekmez", README Kurulum "TestGenEval koşuları için Docker (opsiyonel)". Kodda Docker yok.
+- GER-037: EK-B "Docker: Gerekmez", README Kurulum "TestGenEval koşuları için Docker (opsiyonel)". Kodda Docker yok. README düzeltildi ("Docker gerekmez"); EK-B ile uyumludur.
 - GER-038: EK-B ve `pyproject.toml` `gymnasium`'u listeler; kod kullanmaz (`rl/env.py` gymnasium'a bağımlı değil).
-- EK-B "PySide6, qt-material: … Material Design teması": varsayılan tema artık özel açık/koyu temadır; qt-material geri dönüş seçeneğidir.
+- EK-B "PySide6, qt-material: … Material Design teması": varsayılan tema artık özel açık/koyu temadır; qt-material geri dönüş seçeneğidir. README düzeltildi; sözleşmedeki EK-B ifadesi imza öncesi ortak düzeltilecek.
 
 **K3 — STD 1.2 "iki platformda" ifadesi (kapandı).** Eksik case'ler ikinci platformda da koşuldu: 3.1–3.5, 3.7 ve 3.9 Windows'ta (23/10/2026), 3.6 ve 3.8 macOS'ta (24/10/2026). Durum sonuçları iki platformda aynıdır; STD 1.2 ve 4.1 buna göre güncellendi, kanıtlar `docs/std/v0.3.1/windows/` ve `docs/std/v0.3.1/macos/` altında (GER-033).
 
