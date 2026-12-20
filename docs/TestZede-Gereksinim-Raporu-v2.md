@@ -1,6 +1,6 @@
 # TestZede — Gereksinim Raporu v2
 
-Sürüm 2.0 · Tarih: 22-10-2026 (son güncelleme: 20-12-2026) · Yazılım sürümü: v0.3.2 (`develop` 7698976)
+Sürüm 2.0 · Tarih: 20-12-2026 (ilk sürüm: 22-10-2026) · Yazılım sürümü: v0.3.2 (`develop` 7698976)
 Proje ekibi: Burak Arıkan, Emre Alma, Enes Öztürk
 
 # 1. GİRİŞ
@@ -102,7 +102,7 @@ README'deki puan tablosunda yer alan, yazılım dışı teslimlerdir (tür: kıs
 
 | Kimlik | Teslim | Puan | Kaynak | Durum / doğrulama |
 |---|---|---|---|---|
-| GER-048 | Yazılım Şartnamesi | 3 | README "Diğer teslimler" | EK-A … EK-D (sözleşme ekleri) şartname sayıldı; Trello kartı PR #20 ile kapandı. Hocadan ayrıca doğrulanmadı (§6, K1) |
+| GER-048 | Yazılım Şartnamesi | 3 | README "Diğer teslimler"; hocanın notlandırma belgesi | Şartname, sözleşme ve eklerinden oluşur (§6, K1). `docs/TestZede-Sozlesme.docx` (EK-A … EK-D dahil). Müşteri bilgileri, tarih ve imza alanları doldurulacak (§7) |
 | GER-049 | Task board | 2 | README | README’de “TestZede Trello panosu” bağlantısı. Kartları görmek için panoya erişim gerekir. |
 | GER-050 | UI/UX ve tasarım kalıpları | 2 | README | SDD §5.2–5.3 (tema, erişilebilirlik), §6 (kalıplar) |
 | GER-051 | STD: en az 5 test case | 3 | README | STD'de 9 test case (3.1–3.9), v0.3.1 kayıtları dolu |
@@ -201,22 +201,22 @@ Temel: sözleşme ekleri EK-A … EK-D (19/10/2026); depoda v1 bulunamadığı i
 
 # 6. EKİP KARARI BEKLEYEN KONULAR
 
-Bu bölümdeki konularda karar verilmemiştir; yalnızca dayanaklar yazılmıştır.
+Bu bölümdeki konuların hepsi (K1–K4) kapanmıştır. K2'nin belge düzeltmeleri SDD §9'dadır.
 
-**K1 — EK-A … EK-D, "Yazılım Şartnamesi" (3 puan) teslimi yerine geçiyor mu?** Yerine geçiyorsa Trello'daki "Yazılım Şartnamesi" kartı kapatılabilir. Dayanaklar:
+**K1 — "Yazılım Şartnamesi" (3 puan) teslimi nedir? (kapandı)** EK-A … EK-D ve sözleşme bu teslimin kendisidir. Dayanaklar:
 
 - Sözleşme 2.1: "Sistemi oluşturan modül ve fonksiyonların listesi ve kapsamları EK-D dokümanında yer almaktadır."
 - Sözleşme 3.2: "TestZede'nin çalışması için gerekli donanım, işletim sistemi ve ek yazılımlar EK-A ve EK-B'de belirlenmiştir."
 - Sözleşme 7.4: "Güvenlik yapılanması EK-C'de tanımlanmıştır."
 - README: "Diğer teslimler: Yazılım Şartnamesi (3), …"; görev dağılımında "Şartname" Burak Arıkan'a atanmış.
-- Bu rapor (GER-001 … GER-053) ekleri tek listede, kimlik ve doğrulama yöntemiyle topladığı için şartnamenin gereksinim bölümünü de karşılayabilir; ancak dersin "Yazılım Şartnamesi" için istediği biçim depoda yok, doğrulanamadı.
-- Durum: Trello'daki "Yazılım Şartnamesi" kartında açıklama ve kontrol listesi yoktur; tek kayıt, kartın PR #20 (`docs: sözleşme, STD ve kalite analizi rehberi`) ile `develop`'a alındığını belirten yorumdur. PR #20 açıklaması "Şartname 3 puan" kalemini hocanın verdiği sözleşme örneğine göre hazırlanan `TestZede-Sozlesme.docx` ve EK-A … EK-D ile karşılar. Hocanın iki örneği (`sözlesme_ornegi.doc`, `STD-Ornek.pdf`) sözleşme ve STD'dir; ayrı bir şartname şablonu verilmemiştir. Bu nedenle EK-A … EK-D şartname olarak sayılmıştır. Hocadan ayrı bir biçim istenirse yeniden açılır.
+- Hocanın "Proje Notlandırma Belgesi (Proje I)" belgesinde bu kalem şöyle yazar: "Sözleşme | Yazılım Şartnamesi (Sözleşme, Ekler Dahil var mı?) (3 puan)". Yani şartname, ekleriyle birlikte sözleşmedir. Ayrı bir şartname biçimi istenmez; `docs/TestZede-Sozlesme.docx` (EK-A … EK-D dahil) bu teslimi karşılar.
+- Trello'daki "Yazılım Şartnamesi" kartında açıklama ve kontrol listesi yoktur; tek kayıt, kartın PR #20 (`docs: sözleşme, STD ve kalite analizi rehberi`) ile `develop`'a alındığını belirten yorumdur. PR #20, hocanın verdiği sözleşme örneğine göre hazırlanan `TestZede-Sozlesme.docx` ve EK-A … EK-D'yi "Şartname 3 puan" kalemi olarak sunmuştur. Notlandırma belgesi bu yorumu doğrular. Kalan iş yalnızca sözleşmedeki boş alanların (müşteri bilgileri, tarih, imza) doldurulmasıdır.
 
 **K2 — Kodla çelişen belge ifadeleri hangi belgede düzeltilecek?** SDD §9'daki T1–T10. ARCHITECTURE.md'deki ifadeler (T1–T3, T5–T8) koda uydurulmuştur; Gymnasium bağımlılığı (T4) ve STD platform kaydı (T10) güncellendi. Bu raporu doğrudan etkileyenler:
 
 - GER-037: EK-B "Docker: Gerekmez", README Kurulum "TestGenEval koşuları için Docker (opsiyonel)". Kodda Docker yok. README düzeltildi ("Docker gerekmez"); EK-B ile uyumludur.
 - GER-038 (T4 kapandı). `rl/env.py` Gymnasium’un ortam sınıfını ve ayrık uzaylarını kullanır.
-- EK-B "PySide6, qt-material: … Material Design teması": varsayılan tema artık özel açık/koyu temadır; qt-material geri dönüş seçeneğidir. README düzeltildi; sözleşmedeki EK-B ifadesi imza öncesi ortak düzeltilecek.
+- EK-B "PySide6, qt-material: … Material Design teması": varsayılan tema artık özel açık/koyu temadır; qt-material geri dönüş seçeneğidir. README ve sözleşme EK-B satırı düzeltildi (20/12/2026).
 
 **K3 — STD 1.2 "iki platformda" ifadesi (kapandı).** Eksik case'ler ikinci platformda da koşuldu: 3.1–3.5, 3.7 ve 3.9 Windows'ta (23/10/2026), 3.6 ve 3.8 macOS'ta (24/10/2026). Durum sonuçları iki platformda aynıdır; STD 1.2 ve 4.1 buna göre güncellendi, kanıtlar `docs/std/v0.3.1/windows/` ve `docs/std/v0.3.1/macos/` altında (GER-033).
 
@@ -226,6 +226,6 @@ Bu bölümdeki konularda karar verilmemiştir; yalnızca dayanaklar yazılmışt
 
 1. Gereksinim Raporu v1 nerede? Depoda ve git geçmişinde yok. Varsa bu raporun §5'i ona göre güncellenmeli.
 2. GER-049 için görev panosuna README’deki “TestZede Trello panosu” bağlantısından erişilir.
-3. Dersin "Yazılım Şartnamesi" için ayrı bir şablonu depoda yok; hocanın verdiği örnekler yalnızca sözleşme ve STD'dir. Bu nedenle EK-A … EK-D şartname sayıldı (§6, K1). Hocadan ayrıca doğrulanmadı.
+3. "Yazılım Şartnamesi": hocanın notlandırma belgesi bu teslimi "Sözleşme, Ekler Dahil" olarak tanımlar (§6, K1); sözleşme ve ekleri hazırdır. Açık kalan, sözleşmedeki müşteri bilgileri, tarih ve imza alanlarıdır.
 4. GER-032 doğrulandı. İki CLI koşusunda RL ortamının kullandığı tohumlar sırasıyla 37 ve 38 oldu. Üretilen test kodları ve süre dışındaki birim raporu değerleri iki koşuda eşleşti.
 5. Öncelikler kaynaktan alındı (Zorunlu/Opsiyonel + STD riski); ekip ayrıca puanlamak isterse bu sütun güncellenmeli.
