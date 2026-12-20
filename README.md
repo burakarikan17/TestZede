@@ -18,7 +18,7 @@ Python kodu için çağrı grafiği, kod metrikleri, coverage ve mutasyon analiz
 | US-6 | 4 veri setinde toplu test ve veri seti bazlı rapor (CSV/HTML/XLSX) | `datasets/`, `batch/` | 10 |
 | Opsiyonel | Kod metriklerinden tahmini hata sayısı ve optimum test sayısı (puansız; en sona bırakılır) | `prediction/` | – |
 
-Diğer teslimler: Yazılım Şartnamesi (3), Task board (2), UI/UX ve tasarım kalıpları (2),
+Diğer teslimler: Yazılım Şartnamesi (3), [TestZede Trello panosu](https://trello.com/b/3TNU0Wku/testzede-pano) (GER-049, 2 puan), UI/UX ve tasarım kalıpları (2),
 STD en az 5 test case (3), White-box en az 3 test (5), Kalite analizi — SonarQube
 veya SourceMonitor çıktısı (5). **Toplam: 80 puan.**
 Kabul testinde bulunan her hata −3, çökme −10 puandır. 4 ek uygulama (Test Bird,
@@ -27,7 +27,7 @@ Snake Game, Amiral Battı, Labirent ve Fare) ayrı repolardadır.
 ## Teknoloji
 
 Python 3.11 · PySide6 (arayüz; özel açık/koyu tema, qt-material yalnızca geri dönüş teması) · networkx + matplotlib (graf) ·
-radon (metrikler) · coverage.py + pytest (çalıştırma) · gymnasium + NumPy (RL) ·
+radon (metrikler) · coverage.py + pytest (çalıştırma) · Gymnasium (test üretim ortamı) + NumPy (Q-tablosu) ·
 pandas + Jinja2 (rapor) · scikit-learn (tahmin)
 
 ## Kurulum

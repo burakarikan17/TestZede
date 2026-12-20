@@ -15,7 +15,7 @@ dependencies = [
     "radon",
     "coverage",
     "pytest",
-    "gymnasium",
+    "gymnasium>=1.0",
     "numpy",
     "pandas",
     "jinja2",

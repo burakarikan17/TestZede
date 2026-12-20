@@ -15,7 +15,7 @@ Bu rapor TestZede'nin gereksinimlerini tek listede toplar, her birine kimlik (GE
 |---|---|
 | Sözleşme | `docs/TestZede-Sozlesme.docx`, Kullanım, Teslim ve Destek Sözleşmesi, sürüm 1.0, 19/10/2026 |
 | EK-A … EK-D | Sözleşme ekleri: EK-A Donanım, EK-B Yazılım, EK-C Güvenlik Yapılanması, EK-D Modül ve Fonksiyon Listesi |
-| STD | `docs/TestZede-STD.docx`, sürüm 1.0; test case 3.1–3.9 ve v0.3.1 test kayıtları (4.2) |
+| STD | `docs/TestZede-STD.docx`, sürüm 1.0; test case 3.1–3.9, v0.3.1 kayıtları ve 19/12/2026 tarihli 3.8 ek koşusu (4.2) |
 | SDD | `docs/TestZede-SDD.md` / `.docx`, sürüm 1.0 |
 | README, ARCHITECTURE | Depodaki `README.md`, `ARCHITECTURE.md` |
 | Kod | `src/testzede/` (v0.3.1), `configs/`, `pyproject.toml`, `.github/workflows/ci.yml` |
@@ -30,7 +30,7 @@ Depoda ve git geçmişinde "Gereksinim Raporu v1" adlı bir belge bulunamadı. B
 
 **Öncelik.** Kaynaktan alınır, ekip tarafından yeniden puanlanmamıştır. *Zorunlu*: sözleşme ya da ekleri gerektirir, ya da STD kabul testinde sınanır. *Opsiyonel*: EK-D'de "Opsiyonel" diye geçer. STD'de bir test case'e bağlı gereksinimler için STD'deki risk seviyesi (Yüksek/Orta) ayrıca verilmiştir.
 
-**Doğrulama yöntemi.** *Kabul testi*: STD test case'i (manuel, çapraz). *Birim testi*: `tests/unit/…` altında pytest. *White-box*: `tests/whitebox/`. *İnceleme*: belge ya da kod incelemesi. *CI*: `.github/workflows/ci.yml` (Windows ve macOS'ta `ruff` + `pytest`).
+**Doğrulama yöntemi.** *Kabul testi*: STD test case'i (manuel, çapraz). 8.5–8.7 için ek koşu Qt üzerinden otomatiktir. *Birim testi*: `tests/unit/…` altında pytest. *White-box*: `tests/whitebox/`. *İnceleme*: belge ya da kod incelemesi. *CI*: `.github/workflows/ci.yml` (Windows ve macOS'ta `ruff` + `pytest`).
 
 # 3. GEREKSİNİMLER
 
@@ -54,10 +54,10 @@ Depoda ve git geçmişinde "Gereksinim Raporu v1" adlı bir belge bulunamadı. B
 | GER-014 | Sistem test çalıştırma süresini (Test Execution Time) ölçer ve gösterir. | Zorunlu (Orta) | EK-D US-5 | Kabul testi STD 3.7 (kısmen, bkz. §4.2); birim testi `tests/unit/execution/test_coverage_runner.py`, `tests/unit/batch/test_report.py` |
 | GER-015 | Sistem derlenebilirlik oranını (Compilation Rate) ölçer ve gösterir. | Zorunlu (Orta) | EK-D US-5 | Kabul testi STD 3.6 (6.2), 3.7 (kısmen, bkz. §4.2); birim testi `tests/unit/execution/test_coverage_runner.py` |
 | GER-016 | Hayatta kalan mutantlar operatör, satır ve açıklamalarıyla listelenir; seçilen mutantın farkı gösterilir. | Zorunlu (Orta) | STD 3.7 kabul ölçütü | Kabul testi STD 3.7 (7.2, 7.3); birim testi `tests/unit/gui/test_mutation_logic.py` |
-| GER-017 | Sistem dört veri setinde (HumanEval, TestGenEval, TestGenEvalLite, 67_Python_Code_Small) toplu test çalıştırır. | Zorunlu (Yüksek) | EK-D US-6; Sözleşme 2.4 | Kabul testi STD 3.8 (kısmen, bkz. §4.2); birim testi `tests/unit/batch/test_runner.py` |
+| GER-017 | Sistem dört veri setinde (HumanEval, TestGenEval, TestGenEvalLite, 67_Python_Code_Small) toplu test çalıştırır. | Zorunlu (Yüksek) | EK-D US-6; Sözleşme 2.4 | Kabul testi STD 3.8 (8.1, 8.5–8.6). Gerçek veri koşuları §6 K4’te kayıtlıdır. |
 | GER-018 | Toplu testin sonucu veri seti bazında CSV, HTML ve XLSX rapor olarak yazılır. | Zorunlu (Yüksek) | EK-D US-6 | Kabul testi STD 3.8 (8.2); birim testi `tests/unit/batch/test_report.py` |
 | GER-019 | Toplu test sırasında ilerleme gösterilir; kullanıcı çalıştırmayı durdurabilir (mevcut birim bitince). | Zorunlu (Yüksek) | STD 3.8 kabul ölçütü; ARCHITECTURE §3 | Kabul testi STD 3.8 (8.1, 8.4); birim testi `tests/unit/batch/test_runner.py` |
-| GER-020 | Bir birimde hata olursa toplu çalıştırma durmaz; hata `error` sütununa yazılır. | Zorunlu (Yüksek) | README "Çalıştırma"; STD 3.8 kabul ölçütü | Kabul testi STD 3.8 (8.1: 0 hatalı birim; hata yolu sınanmadı, bkz. §4.2); birim testi `tests/unit/batch/test_runner.py` |
+| GER-020 | Bir birimde hata olursa toplu çalıştırma durmaz; hata `error` sütununa yazılır. | Zorunlu (Yüksek) | README "Çalıştırma"; STD 3.8 kabul ölçütü | Kabul testi STD 3.8 (8.7). Hatalı satırı izleyen geçerli birim aynı koşuda tamamlanır. |
 | GER-021 | Veri setleri `testzede download` ile sabit bir sürümden indirilir ve SHA-256 ile doğrulanır; bozuk ya da değişmiş dosya reddedilir; doğru dosya yeniden indirilmez. | Zorunlu (Orta) | Sözleşme 4.1; EK-D Yardımcı | Kabul testi STD 3.9 (9.1, 9.2); birim testi `tests/unit/datasets/test_download.py` |
 | GER-022 | Veri setleri sızıntı olmadan ayrılır: geliştirme TestGenEvalLite, ana deney TestGenEval eksi Lite (`instance_id` ile), dış test HumanEval + Small67; geliştirme kümesiyle birebir aynı kaynaklı birimler ana deneyden çıkarılır. | Zorunlu (Orta) | Sözleşme 2.6, 4.3; EK-D Yardımcı | Kabul testi STD 3.9 (9.3); birim testi `tests/unit/datasets/test_splits.py` |
 | GER-023 | Her rapor kullanılan ayrım dosyasının SHA-256 özetini ve yapılandırma dosyasının adını taşır. | Zorunlu (Yüksek) | Sözleşme 4.3; README "Çalıştırma" | Kabul testi STD 3.8 (8.3); birim testi `tests/unit/batch/test_report.py`, `test_runner.py` |
@@ -74,7 +74,7 @@ Depoda ve git geçmişinde "Gereksinim Raporu v1" adlı bir belge bulunamadı. B
 | GER-029 | Uzun işlemler ayrı iş parçacığında çalışır, arayüz bloklanmaz; pencere kapanırken çalışan işler beklenir. | Zorunlu (Yüksek) | EK-C "Arka plan işleri" | Kabul testi STD 3.6 (6.5), 3.7 (7.4), 3.8 (8.1, 8.4); kapanırken bekleme: birim testleri `tests/unit/gui/test_coverage_page.py::test_shutdown_waits_for_running_job`, `tests/unit/gui/test_mutation_page.py::test_shutdown_cancels_running_job_and_waits` ve `::test_closing_main_window_shuts_down_running_job`, `tests/unit/gui/test_analysis_pages.py::test_closing_the_window_waits_for_a_running_analysis` (RL Test Üretimi ve Toplu Test sayfalarında beklemeyi sınayan test yok) |
 | GER-030 | Ayrım dosyaları ham verilerin özetini taşır; veri değişmişse toplu test başlamaz. | Zorunlu | EK-C "Veri bütünlüğü"; Sözleşme 4.3 | STD karşılığı yok (3.9 yalnızca özetlerin yazıldığını sınar); birim testi `tests/unit/datasets/test_splits.py::test_load_split_units_detects_changed_raw_data` |
 | GER-031 | Kullanıcı girdisinden kaynaklanan hatalar anlaşılır bir mesajla gösterilir; komut satırında `Hata: …` yazılır, çıkış kodu 1 olur, hata izi (traceback) yazılmaz. | Zorunlu (Orta) | Sözleşme 7.4; STD 3.9 kabul ölçütü | Kabul testi STD 3.2, 3.9 (9.4); birim testi `tests/unit/datasets/test_cli.py`, `tests/unit/batch/test_cli_batch.py` |
-| GER-032 | Aynı yapılandırma aynı sonucu verir: toplu çalıştırmada `i`. birim `seed + i` tohumunu kullanır. | Zorunlu | ARCHITECTURE §3 | STD karşılığı yok; birim testleri yalnızca parçaların tohumla belirlenimli olduğunu sınar: `tests/unit/rl/test_actions.py::test_generation_is_deterministic_for_same_seed` (eylem girdileri), `tests/unit/mutation/test_engine.py` (tohumlu mutant örneklemesi). `seed + i` kuralını ve toplu çalıştırmanın uçtan uca tekrarlanabilirliğini sınayan test yok: doğrulanamadı |
+| GER-032 | Aynı yapılandırma aynı sonucu verir: toplu çalıştırmada `i`. birim `seed + i` tohumunu kullanır. | Zorunlu | ARCHITECTURE §3 | İki CLI koşusunu sandbox ve CSV raporuna kadar karşılaştırır. `tests/unit/batch/test_runner.py::test_batch_seed_per_unit_is_reproducible`. |
 | GER-033 | TestZede Windows ve macOS üzerinde aynı şekilde çalışır. | Zorunlu | Sözleşme 3.2; EK-B | CI (Windows ve macOS); STD 3.1–3.9 her iki platformda (STD 1.2, 4.1) |
 
 ## 3.3 Kısıtlar
@@ -85,7 +85,7 @@ Depoda ve git geçmişinde "Gereksinim Raporu v1" adlı bir belge bulunamadı. B
 | GER-035 | Önerilen donanım: 64 bit çok çekirdekli işlemci, 8 GB RAM, 5 GB boş disk, 1280 × 800 ve üzeri ekran (pencere 1200 × 780 açılır). | Zorunlu | EK-A | İnceleme: `gui/main_window.py` (`resize(1200, 780)`); mutantların paralel çalışması `mutation/engine.py` |
 | GER-036 | İnternet erişimi yalnızca ilk kurulumda, veri setlerini indirmek için gerekir. | Zorunlu | EK-A | İnceleme (ağ yalnızca `datasets/download.py`'de) |
 | GER-037 | Docker gerekmez. | Zorunlu | EK-B | İnceleme (kodda Docker kullanımı yok). README düzeltildi, bkz. §6 |
-| GER-038 | Kütüphane bağımlılıkları `pyproject.toml`'da tanımlıdır (EK-B tablosu). | Zorunlu | EK-B | İnceleme. `gymnasium` listede var ama kodda kullanılmıyor, bkz. §6 |
+| GER-038 | Kütüphane bağımlılıkları `pyproject.toml`'da tanımlıdır (EK-B tablosu). | Zorunlu | EK-B | Gymnasium ortamı ve ayrık uzayları için `tests/unit/rl/test_env_trainer.py::test_gymnasium_contract`. |
 | GER-039 | Test üretiminde büyük dil modeli (LLM) kullanılmaz. | Zorunlu | Sözleşme 2.1; README | İnceleme (`rl/` yalnızca NumPy ve standart kütüphane kullanır); kabul testi STD 3.6 beklenen çıktı |
 | GER-040 | Veri setleri depoya eklenmez ve üçüncü kişilere dağıtılmaz. | Zorunlu | Sözleşme 4.4 | İnceleme: `.gitignore` (`data/raw/*`, `data/splits/*`, `reports/*`) |
 | GER-041 | Ayarlar dondurulduktan (`configs/frozen.yaml`) sonra ana deney ve dış test kümelerinde değiştirilmez. | Zorunlu | Sözleşme 4.3; ARCHITECTURE §4 | İnceleme (`frozen.yaml` ve git geçmişi); STD karşılığı yok |
@@ -103,7 +103,7 @@ README'deki puan tablosunda yer alan, yazılım dışı teslimlerdir (tür: kıs
 | Kimlik | Teslim | Puan | Kaynak | Durum / doğrulama |
 |---|---|---|---|---|
 | GER-048 | Yazılım Şartnamesi | 3 | README "Diğer teslimler" | EK-A … EK-D (sözleşme ekleri) şartname sayıldı; Trello kartı PR #20 ile kapandı. Hocadan ayrıca doğrulanmadı (§6, K1) |
-| GER-049 | Task board | 2 | README | Trello depoda değil; doğrulanamadı |
+| GER-049 | Task board | 2 | README | README’de “TestZede Trello panosu” bağlantısı. Kartları görmek için panoya erişim gerekir. |
 | GER-050 | UI/UX ve tasarım kalıpları | 2 | README | SDD §5.2–5.3 (tema, erişilebilirlik), §6 (kalıplar) |
 | GER-051 | STD: en az 5 test case | 3 | README | STD'de 9 test case (3.1–3.9), v0.3.1 kayıtları dolu |
 | GER-052 | White-box: en az 3 test | 5 | README | `tests/whitebox/` altında 3 dosya |
@@ -133,10 +133,10 @@ SDD bölüm numaraları `docs/TestZede-SDD.md`'ye, STD numaraları `docs/TestZed
 | GER-014 | `RunStats.execution_time_s`, `measure_suite` (§3.2, §3.8) | 3.7 (kısmen) |
 | GER-015 | `RunStats.compilation_rate`, `coverage_runner` (§3.2) | 3.6 (6.2), 3.7 (kısmen) |
 | GER-016 | `MutationRun.survivors`, `mutation_logic.mutant_diff`, `MutationPage` (§3.3, §5.1) | 3.7 (7.2, 7.3) |
-| GER-017 | `datasets` yükleyicileri, `batch.runner`, `batch_service`, `BatchPage` (§3.7, §3.8) | 3.8 (yalnızca `external`) |
+| GER-017 | `datasets` yükleyicileri, `batch.runner`, `batch_service`, `BatchPage` (§3.7, §3.8) | 3.8 (8.1, 8.5, 8.6) |
 | GER-018 | `batch.report.write_report` (§3.8, §4.4) | 3.8 (8.2) |
 | GER-019 | `run_batch` `progress`/`should_stop`, `TaskRunner` (§3.8, §5.5) | 3.8 (8.1, 8.4) |
-| GER-020 | `run_unit` hata yakalama (§3.8, §7.1) | 3.8 (kısmen) |
+| GER-020 | `run_unit` hata yakalama (§3.8, §7.1) | 3.8 (8.7) |
 | GER-021 | `datasets.download`, `sources` (§3.7) | 3.9 (9.1, 9.2) |
 | GER-022 | `datasets.splits`, `verify_no_leakage` (§3.7, §4.3) | 3.9 (9.3) |
 | GER-023 | `ReportMeta.split_hash`, `meta.csv` (§4.4) | 3.8 (8.3) |
@@ -159,12 +159,10 @@ SDD bölüm numaraları `docs/TestZede-SDD.md`'ye, STD numaraları `docs/TestZed
 |---|---|---|
 | GER-014 Test Execution Time | Kısmen | STD 3.7'nin amacı süreyi de sayar, ama geçme ölçütü yalnızca skoru doğrular. |
 | GER-015 Compilation Rate | Kısmen | STD 3.6 (6.2) "üretilen 21, derlenen 21" değerini kaydeder; ayrı bir ölçüt yoktur. STD 3.7 ölçütü yalnızca skor. |
-| GER-017 Dört veri setinde toplu test | Kısmen | STD 3.8 yalnızca `external` (HumanEval + Small67) ile, birim sınırı 5 ile koşulmuş; TestGenEval ve TestGenEvalLite toplu testte sınanmamış. |
-| GER-020 Birim hatası çalıştırmayı durdurmaz | Kısmen | STD 3.8 kaydında hatalı birim yok (0 hatalı); hata yolu kabul testinde görülmemiş, birim testinde sınanıyor. |
 | GER-024 İşlenemeyen örneklerin raporlanması | Yok | Yalnızca birim testleri. |
 | GER-025 Tahmin | Yok | STD 2.2.1 kapsam dışı (opsiyonel). |
 | GER-030 Veri değişince toplu test başlamaz | Yok | Yalnızca birim testi. |
-| GER-032 Tekrarlanabilirlik | Yok | Birim testleri var; uçtan uca tekrar testi doğrulanamadı. |
+| GER-032 Tekrarlanabilirlik | Yok | Otomatik CLI testi §7 madde 4’te kayıtlıdır. |
 | GER-041 Ayarların dondurulması | Yok | İnceleme ile. |
 
 ## 4.3 Gereksinimi olmayan testler
@@ -214,20 +212,20 @@ Bu bölümdeki konularda karar verilmemiştir; yalnızca dayanaklar yazılmışt
 - Bu rapor (GER-001 … GER-053) ekleri tek listede, kimlik ve doğrulama yöntemiyle topladığı için şartnamenin gereksinim bölümünü de karşılayabilir; ancak dersin "Yazılım Şartnamesi" için istediği biçim depoda yok, doğrulanamadı.
 - Durum: Trello'daki "Yazılım Şartnamesi" kartında açıklama ve kontrol listesi yoktur; tek kayıt, kartın PR #20 (`docs: sözleşme, STD ve kalite analizi rehberi`) ile `develop`'a alındığını belirten yorumdur. PR #20 açıklaması "Şartname 3 puan" kalemini hocanın verdiği sözleşme örneğine göre hazırlanan `TestZede-Sozlesme.docx` ve EK-A … EK-D ile karşılar. Hocanın iki örneği (`sözlesme_ornegi.doc`, `STD-Ornek.pdf`) sözleşme ve STD'dir; ayrı bir şartname şablonu verilmemiştir. Bu nedenle EK-A … EK-D şartname olarak sayılmıştır. Hocadan ayrı bir biçim istenirse yeniden açılır.
 
-**K2 — Kodla çelişen belge ifadeleri hangi belgede düzeltilecek?** SDD §9'daki T1–T10. ARCHITECTURE.md'deki ifadeler (T1–T3, T5–T8) koda uydurulmuştur; README, `pyproject.toml` ve sözleşme eklerindeki farklar açıktır; STD'deki fark (T10) kapanmıştır. Bu raporu doğrudan etkileyenler:
+**K2 — Kodla çelişen belge ifadeleri hangi belgede düzeltilecek?** SDD §9'daki T1–T10. ARCHITECTURE.md'deki ifadeler (T1–T3, T5–T8) koda uydurulmuştur; Gymnasium bağımlılığı (T4) ve STD platform kaydı (T10) güncellendi. Bu raporu doğrudan etkileyenler:
 
 - GER-037: EK-B "Docker: Gerekmez", README Kurulum "TestGenEval koşuları için Docker (opsiyonel)". Kodda Docker yok. README düzeltildi ("Docker gerekmez"); EK-B ile uyumludur.
-- GER-038: EK-B ve `pyproject.toml` `gymnasium`'u listeler; kod kullanmaz (`rl/env.py` gymnasium'a bağımlı değil).
+- GER-038 (T4 kapandı). `rl/env.py` Gymnasium’un ortam sınıfını ve ayrık uzaylarını kullanır.
 - EK-B "PySide6, qt-material: … Material Design teması": varsayılan tema artık özel açık/koyu temadır; qt-material geri dönüş seçeneğidir. README düzeltildi; sözleşmedeki EK-B ifadesi imza öncesi ortak düzeltilecek.
 
 **K3 — STD 1.2 "iki platformda" ifadesi (kapandı).** Eksik case'ler ikinci platformda da koşuldu: 3.1–3.5, 3.7 ve 3.9 Windows'ta (23/10/2026), 3.6 ve 3.8 macOS'ta (24/10/2026). Durum sonuçları iki platformda aynıdır; STD 1.2 ve 4.1 buna göre güncellendi, kanıtlar `docs/std/v0.3.1/windows/` ve `docs/std/v0.3.1/macos/` altında (GER-033).
 
-**K4 — STD kapsama boşlukları (§4.2).** GER-017 (TestGenEval ve Lite ile toplu test) ve GER-020 (hatalı birim yolu) için kabul testi öncesi ek durum yazılsın mı?
+**K4 — STD 3.8 ek durumları (kapandı).** 8.5 ve 8.6 gerçek TestGenEvalLite ve TestGenEval verileriyle, 8.7 ise hatalı ve geçerli iki birimle macOS’ta geçti. Girdiler, ölçütler ve koşu sonuçları `docs/std/3.8-ek-durumlar.md` dosyasındadır.
 
 # 7. SORU LİSTESİ VE DOĞRULANAMAYANLAR
 
 1. Gereksinim Raporu v1 nerede? Depoda ve git geçmişinde yok. Varsa bu raporun §5'i ona göre güncellenmeli.
-2. Trello kartlarının içeriği depoda yok: GER-049 (Task board) doğrulanamadı.
+2. GER-049 için görev panosuna README’deki “TestZede Trello panosu” bağlantısından erişilir.
 3. Dersin "Yazılım Şartnamesi" için istediği şablon depoda yok (`.gitignore`'daki `sozlesme/` klasörü yerel tutuluyor, bu makinede yok); K1 bu yüzden ekip kararı.
-4. GER-032: `seed + i` kuralını ya da toplu çalıştırmanın aynı yapılandırmayla aynı sonucu verdiğini uçtan uca sınayan bir test bulunamadı.
+4. GER-032 doğrulandı. İki CLI koşusunda RL ortamının kullandığı tohumlar sırasıyla 37 ve 38 oldu. Üretilen test kodları ve süre dışındaki birim raporu değerleri iki koşuda eşleşti.
 5. Öncelikler kaynaktan alındı (Zorunlu/Opsiyonel + STD riski); ekip ayrıca puanlamak isterse bu sütun güncellenmeli.

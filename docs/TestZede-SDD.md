@@ -143,7 +143,7 @@ Her paket için sorumluluk, dışarıya açık arayüz ve bağımlılıklar veri
 
 | Bileşen | Sınıf / fonksiyon | Tasarım |
 |---|---|---|
-| Ortam | `env.TestGenEnv` | gymnasium'a benzer `reset()` / `step()` API'si; gymnasium'a bağımlı değildir. Her adımda yalnızca yeni test çalıştırılır, kapsanan satır/dal kümeleri ortamda birleştirilir. |
+| Ortam | `env.TestGenEnv` | `gymnasium.Env` alt sınıfı. İki `Discrete` uzayı Q-tablosunun satırlarını ve girdi üretim stratejilerini indeksler. Her adımda yalnızca yeni test çalıştırılır, kapsanan satır/dal kümeleri ortamda birleştirilir. |
 | Durum | `state.State`, `discretize`, `state_index` | (satır dilimi, dal dilimi, son adım geçerli mi, adım dilimi); `bins = 5` ile 5 × 5 × 2 × 5 = 250 durum. |
 | Eylemler | `actions.Action` alt sınıfları, `ACTION_REGISTRY` | 8 strateji: `BOUNDARY`, `EMPTY`, `NEGATIVE`, `RANDOM_SMALL`, `RANDOM_LARGE`, `SPECIAL_CHARS`, `FROM_DOCSTRING`, `MUTATE_BEST`. |
 | Ödül | `reward.compute_reward`, `RewardWeights` | `α·Δsatır + β·Δdal + γ·yeni_çıktı_sınıfı − δ·geçersiz − ε`; varsayılanlar α=1.0, β=2.0, γ=0.5, δ=1.0, ε=0.05. |
@@ -433,11 +433,21 @@ STD 3.8 test kaydındaki (durum 8.1) "birim sınırı veri seti başına uygulan
 
 ## 7.3 Zaman aşımı davranışı
 
-`run_tests` tüm testleri **tek bir** pytest alt sürecinde çalıştırır. Süre aşılırsa süreç sonlandırılır ve o çalıştırmadaki tüm çalıştırılabilir testler `timeout` işaretlenir; coverage verisi okunamadığı için boş döner. STD 3.5 test kaydındaki "aynı çalıştırmadaki diğer testler de 'Zaman aşımı' görünüyor (tek sandbox süreci)" notu bu tasarımın sonucudur. Uygulama çalışmaya devam eder. RL'de her adım tek bir test çalıştırdığı için bu durum yalnızca o adımı geçersiz yapar.
+`run_tests` testleri önce tek bir pytest alt sürecinde çalıştırır. Birden fazla test varsa `execution/_pytest_progress.py` geçici `conftest.py` olarak yüklenir. Bu eklenti her test modülünün durumunu çalışma klasörünün dışındaki ayrı bir geçici klasöre yazar ve coverage verisini her modülden sonra kaydeder. Süre aşılır ya da süreç çökerse:
+
+- biten testlerin sonucu ve o ana kadarki coverage korunur,
+- kesinti anında çalışan test `timeout` (süre aşımı) ya da `error` (çökme) işaretlenir,
+- kalan testler yeni bir alt süreçte çalıştırılır.
+
+Her alt süreç `timeout` süresini ayrı alır. Bu yüzden bir çağrı en kötü durumda (takılan test sayısı + 1) × `timeout` sürebilir. Hiç ilerleme kaydı yazılmadan süre aşılırsa (başlatma yavaşlığı) bekleyen tüm testler `timeout` olur ve yeniden deneme yapılmaz. Kesinti sonrası bozuk kalan coverage dosyası silinir; sonraki alt süreç coverage'ı baştan toplar.
+
+Mutasyon analizi `run_outcomes(..., stop_on_timeout=True)` kullanır. İlk zaman aşımında bekleyen testler de `timeout` işaretlenir ve mutant hemen `timeout` sayılır. Karar dışı testler (temel koşuda geçmeyenler) mutant koşusuna alınmaz.
+
+STD 3.5 test kaydındaki (v0.3.1) "aynı çalıştırmadaki diğer testler de 'Zaman aşımı' görünüyor (tek sandbox süreci)" notu bu değişiklikten önceki davranışı anlatır. Uygulama çalışmaya devam eder. RL'de her adım tek bir test çalıştırdığı için bu durum yalnızca o adımı geçersiz yapar.
 
 ## 7.4 Alt süreç sınırı (güvenlik)
 
-Alt süreç `python -I` (yalıtılmış mod) ile ve süre sınırıyla çalışır; shell kullanılmaz. Ancak dosya sistemi ve ağ erişimini kısıtlamaz; bir güvenlik izolasyonu değildir. Güvenilmeyen kod çalıştırılmamalıdır (Sözleşme 7.4, EK-C "Bilinen sınır").
+Alt süreç `python -I` (yalıtılmış mod) ile ve süre sınırıyla çalışır; shell kullanılmaz. Ancak dosya sistemi ve ağ erişimini kısıtlamaz; bir güvenlik izolasyonu değildir. Süre aşıldığında yalnızca alt süreç değil, onun başlattığı süreçler de öldürülür (`sandbox.run_killing_tree`: Windows'ta `taskkill /T`, diğer sistemlerde süreç grubu). Test ilerleme dosyası (§7.3) test kodunun kolayca sahte sonuç yazamaması için çalışma klasörünün dışında tutulur; yolu alt sürece ortam değişkeniyle verilir ve eklenti yüklenirken bu değişken silinir. Test kodu aynı süreçte çalıştığı için bu bir güvenlik önlemi değil, yalnızca kazara ya da kolay sahteciliğe karşı bir korumadır. Güvenilmeyen kod çalıştırılmamalıdır (Sözleşme 7.4, EK-C "Bilinen sınır").
 
 ## 7.5 Girdi doğrulama
 
@@ -478,19 +488,17 @@ Aşağıdaki tablo sözleşme gereksinimlerini tasarım bileşenine ve STD testi
 
 # 9. TUTARSIZLIKLAR VE DOĞRULANAMAYANLAR
 
-Kod, README, ARCHITECTURE.md, sözleşme ve STD karşılaştırılırken bulunan farklar aşağıdadır. Bu doküman kodu esas almıştır. ARCHITECTURE.md'deki ifadeler koda uydurulmuştur ("Durum" sütunu); README, `pyproject.toml` ve sözleşme eklerindeki farklar için hangi belgenin güncelleneceği ekip kararıdır.
+Kod, README, ARCHITECTURE.md, sözleşme ve STD karşılaştırılırken bulunan farklar aşağıdadır. Bu doküman kodu esas almıştır. 19/12/2026 güncellemesi §3.4 ve T4’e Gymnasium ortamını işler. ARCHITECTURE.md'deki ifadeler koda uydurulmuştur ("Durum" sütunu); README, `pyproject.toml` ve sözleşme eklerindeki farklar için hangi belgenin güncelleneceği ekip kararıdır.
 
 | # | Kaynak ve ifade | Kodda olan | Durum |
 |---|---|---|---|
 | T1 | ARCHITECTURE §5: Singleton — `config.Settings` | `config.py`'de `Settings` sınıfı yok; yalnızca `load_config` / `default_config_path` fonksiyonları var. Singleton yalnızca `logging_setup.Logger`. | ARCHITECTURE düzeltildi |
 | T2 | ARCHITECTURE §3: Compilation Rate = `ast.parse` + `py_compile` + pytest toplama | `py_compile` kullanılmıyor. Derlenmiş sayılan: `ast.parse`'tan geçen ve pytest sonucu `error` olmayan test. Zaman aşımına uğrayan test derlenmiş sayılır. | ARCHITECTURE düzeltildi |
-| T3 | ARCHITECTURE §3 (rl): "Opsiyonel karşılaştırma: gymnasium uyumlu ortam üzerinde stable-baselines3 PPO" | PPO / stable-baselines3 kodu yok. `rl/env.py` gymnasium'a bağımlı değil (dosya açıklaması böyle der). | ARCHITECTURE düzeltildi |
-| T4 | README teknoloji listesi, EK-B ve `pyproject.toml`: `gymnasium` bağımlılık | `src/` içinde `gymnasium` import edilmiyor; bağımlılık kullanılmıyor. | Açık (README, EK-B, `pyproject.toml`) |
+| T3 | ARCHITECTURE §3 (rl): "Opsiyonel karşılaştırma: gymnasium uyumlu ortam üzerinde stable-baselines3 PPO" | Ajan NumPy ile tabular Q-learning uygular. | ARCHITECTURE düzeltildi |
+| T4 | README teknoloji listesi, EK-B ve `pyproject.toml`: `gymnasium` bağımlılık | `TestGenEnv` Gymnasium ortamıdır (§3.4). `test_gymnasium_contract` ortamı Gymnasium’un kendi denetleyicisiyle sınar. | Kapandı |
 | T5 | ARCHITECTURE §1 diyagramı: `CLI --> services` | `cli.py` `services`'i kullanmaz; doğrudan `batch`, `datasets`, `execution`, `config`'i import eder. | ARCHITECTURE düzeltildi |
 | T6 | ARCHITECTURE §1 diyagramı: `RL --> EX`; `PR --> DOM` (yalnızca) | `rl` `execution`'ı import etmez (Protocol + enjeksiyon). `prediction` `rl`'i de import eder (`rl.env`, `rl.trainer`). | ARCHITECTURE düzeltildi |
 | T7 | ARCHITECTURE §6, README, EK-B: "PySide6 + qt-material (Material Design teması)" | Varsayılan tema `gui/theme.py`'deki özel açık/koyu temadır (Fusion + QSS); qt-material yalnızca `TESTZEDE_THEME=material` ile seçilen geri dönüş temasıdır. | ARCHITECTURE ve README düzeltildi; EK-B açık (sözleşme belgesi, imza öncesi ortak düzeltilecek) |
 | T8 | ARCHITECTURE §6: Coverage sayfası "Emma benzeri ağaç görünümü (eleman / coverage / kapsanan / kaçan / toplam)" | Kodda ağaç (`QTreeWidget`) yok; "Fonksiyonlar" (Fonksiyon, Kapsama %) ve "Test Sonuçları" (Test, Sonuç) tabloları, renkli kaynak görünümü ve özet satırı var. | ARCHITECTURE düzeltildi |
 | T9 | README Kurulum: "TestGenEval koşuları için Docker (opsiyonel)" | EK-B: "Docker: Gerekmez". Kodda Docker kullanımı yok; README ifadesi eski idi. | README düzeltildi ("Docker gerekmez"); kapandı |
 | T10 | STD 1.2: testler iki platformda yapılır | İlk koşuda her test tek platformdaydı (3.1–3.5, 3.7, 3.9 macOS; 3.6, 3.8 Windows). Eksik taraf tamamlandı: 3.1–3.5, 3.7, 3.9 Windows'ta (23/10/2026), 3.6, 3.8 macOS'ta (24/10/2026); sonuçlar iki platformda aynı. | Kapandı (STD 1.2, 4.1) |
-
-Doğrulanamayan: Trello kartlarının içeriği depoda yok; bu dokümanda Trello'ya dayanan bir ifade yoktur.
