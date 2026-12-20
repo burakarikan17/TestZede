@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import time
 
 from testzede.domain.models import CodeUnit, TestCase
 from testzede.execution import coverage_runner
@@ -66,9 +67,10 @@ def test_run_outcomes_empty_list_matches_run_tests():
 
 
 def test_run_outcomes_timeout_matches_run_tests():
-    loop = [_t("loop", "def test_loop():\n    while True:\n        pass")]
-    assert run_outcomes(_unit(), loop, timeout=1.0) == {"loop": "timeout"}
-    assert run_tests(_unit(), loop, timeout=1.0).test_outcomes == {"loop": "timeout"}
+    tests = [_t("loop", "def test_loop():\n    while True:\n        pass"), _t("fast", PASS)]
+    expected = {"loop": "timeout", "fast": "passed"}
+    assert run_outcomes(_unit(), tests, timeout=3.0) == expected
+    assert run_tests(_unit(), tests, timeout=3.0).test_outcomes == expected
 
 
 def test_run_outcomes_broken_source_is_error_not_raise():
@@ -85,7 +87,7 @@ def test_run_outcomes_internal_failure_never_raises(monkeypatch):
 
 
 class _Recorder:
-    """``subprocess.run`` yerine geçer; komutları ve anahtar argümanları kaydeder."""
+    """``run_killing_tree`` yerine geçer; komutları ve anahtar argümanları kaydeder."""
 
     def __init__(self) -> None:
         self.calls: list[tuple[list[str], dict]] = []
@@ -97,7 +99,7 @@ class _Recorder:
 
 def test_run_outcomes_makes_single_plain_pytest_call(monkeypatch):
     rec = _Recorder()
-    monkeypatch.setattr(coverage_runner.subprocess, "run", rec)
+    monkeypatch.setattr(coverage_runner, "run_killing_tree", rec)
     run_outcomes(_unit(), [_t("a", PASS)])
     assert len(rec.calls) == 1  # coverage json adımı yok
     cmd, kwargs = rec.calls[0]
@@ -111,7 +113,7 @@ def test_run_outcomes_makes_single_plain_pytest_call(monkeypatch):
 
 def test_run_tests_pytest_subprocess_disables_plugin_autoload(monkeypatch):
     rec = _Recorder()
-    monkeypatch.setattr(coverage_runner.subprocess, "run", rec)
+    monkeypatch.setattr(coverage_runner, "run_killing_tree", rec)
     run_tests(_unit(), [_t("a", PASS)])
     cmd, kwargs = rec.calls[0]
     assert "coverage" in cmd and "--branch" in cmd
@@ -127,3 +129,12 @@ def test_env_is_a_copy_and_os_environ_is_untouched(monkeypatch):
     assert env["TESTZEDE_MARKER"] == "1"
     assert env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] == "1"
     assert "PYTEST_DISABLE_PLUGIN_AUTOLOAD" not in os.environ
+
+
+def test_run_outcomes_stop_on_timeout_does_not_rerun_pending_tests():
+    loop = "def test_loop():\n    while True:\n        pass"
+    tests = [_t(f"loop{i}", loop) for i in range(4)]
+    start = time.perf_counter()
+    outcomes = run_outcomes(_unit(), tests, timeout=1.5, stop_on_timeout=True)
+    assert time.perf_counter() - start < 3.0  # 4 x timeout değil
+    assert outcomes == {f"loop{i}": "timeout" for i in range(4)}

@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -13,10 +14,14 @@ import xml.etree.ElementTree as ET
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
+
+from coverage import CoverageData
 
 from testzede.domain.models import CodeUnit, CoverageReport, RunStats, TestCase
-from testzede.execution.sandbox import TARGET_MODULE, child_env
+from testzede.execution.sandbox import TARGET_MODULE, child_env, run_killing_tree
+
+PROGRESS_ENV = "TESTZEDE_PROGRESS_DIR"
 
 Outcome = Literal["passed", "failed", "error", "timeout"]
 
@@ -53,6 +58,7 @@ def run_tests(
     """Testleri alt süreçte koşturur; yalnızca ``unit.source`` ölçülür.
 
     Hiçbir koşulda istisna fırlatmaz; derleme hatası/timeout ``test_outcomes`` içinde döner.
+    Kesilen alt süreçte biten testlerin sonucu korunur, kalanlar yeni bir alt süreçte devam eder.
     ``per_function`` değerleri 0-1 aralığında satır kapsama oranıdır.
     """
     start = time.perf_counter()
@@ -69,14 +75,21 @@ def run_tests(
 
 
 def run_outcomes(
-    unit: CodeUnit, tests: Sequence[TestCase], *, timeout: float = 10.0
+    unit: CodeUnit,
+    tests: Sequence[TestCase],
+    *,
+    timeout: float = 10.0,
+    stop_on_timeout: bool = False,
 ) -> dict[str, Outcome]:
     """Testleri coverage'sız (hızlı yol) koşturur; ``run_tests(...).test_outcomes`` ile aynı sonucu verir.
 
-    Hiçbir koşulda istisna fırlatmaz.
+    ``stop_on_timeout`` açıksa ilk timeout'ta kalan testler de "timeout" sayılır ve yeni alt süreç
+    başlatılmaz (mutasyonda tek timeout kararı yeterlidir). Hiçbir koşulda istisna fırlatmaz.
     """
     try:
-        outcomes, _ = _run(unit, tests, timeout, with_coverage=False)
+        outcomes, _ = _run(
+            unit, tests, timeout, with_coverage=False, stop_on_timeout=stop_on_timeout
+        )
     except Exception:  # noqa: BLE001 - Madde-1: hiçbir durumda istisna sızmaz
         outcomes = {i: "error" for i in range(len(tests))}
     return _merge_by_name(tests, outcomes)
@@ -125,41 +138,139 @@ def _pytest_env() -> dict[str, str]:
     return {**child_env(), "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"}
 
 
+def _read_progress(path: Path) -> tuple[dict[int, Outcome], int | None, bool]:
+    """Tamamlanan sonuçları, kesinti anında çalışan modülü ve hiç tam satır olup olmadığını okur."""
+    outcomes: dict[int, Outcome] = {}
+    active = None
+    seen = False
+    if path.exists():
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True):
+            if not line.endswith("\n"):
+                break
+            seen = True
+            filename, _, state = line.rstrip("\n").partition("\t")
+            match = _MODULE_RE.fullmatch(Path(filename).stem)
+            if match is None:
+                continue
+            index = int(match.group(1))
+            active = index if state == "running" else None
+            if state in _SEVERITY:
+                outcomes[index] = cast(Outcome, state)
+    return outcomes, active, seen
+
+
+def _drop_corrupt_coverage(tmp_dir: Path) -> None:
+    """Kesilen koşudan kalan bozuk ``.coverage`` dosyasını siler (sonraki koşu sıfırdan başlar)."""
+    path = tmp_dir / ".coverage"
+    if not path.exists():
+        return
+    data = CoverageData(basename=str(path))
+    try:
+        data.read()
+    except Exception:  # noqa: BLE001 - okunamayan dosya bozuk sayılır
+        data.close()
+        path.unlink(missing_ok=True)
+    else:
+        data.close()
+
+
+def _run_pytest(
+    tmp_dir: Path, progress_dir: Path, timeout: float, with_coverage: bool
+) -> Outcome | None:
+    cmd = [sys.executable, "-I"]
+    if with_coverage:
+        cmd += ["-m", "coverage", "run", "--branch", f"--include={TARGET_MODULE}.py"]
+        if (tmp_dir / ".coverage").exists():
+            cmd.append("--append")
+    cmd += _PYTEST_ARGS
+
+    report = tmp_dir / "report.xml"
+    progress = progress_dir / "progress.tsv"
+    report.unlink(missing_ok=True)
+    progress.unlink(missing_ok=True)
+    try:
+        run_killing_tree(
+            cmd,
+            cwd=tmp_dir,
+            env={**_pytest_env(), PROGRESS_ENV: str(progress_dir)},
+            timeout=timeout,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except subprocess.TimeoutExpired:
+        if with_coverage:
+            _drop_corrupt_coverage(tmp_dir)
+        return "timeout"
+    if progress.exists() and not report.exists():
+        if with_coverage:
+            _drop_corrupt_coverage(tmp_dir)
+        return "error"
+    return None
+
+
 def _run(
-    unit: CodeUnit, tests: Sequence[TestCase], timeout: float, *, with_coverage: bool = True
+    unit: CodeUnit,
+    tests: Sequence[TestCase],
+    timeout: float,
+    *,
+    with_coverage: bool = True,
+    stop_on_timeout: bool = False,
 ) -> tuple[dict[int, Outcome], dict | None]:
     outcomes, runnable = _split_runnable(tests)
     if not runnable:
         return outcomes, None
 
-    with tempfile.TemporaryDirectory(prefix="testzede_run_") as tmp:
+    # İlerleme dosyaları test kodunun cwd'si dışında tutulur; test sahte sonuç yazamasın.
+    with (
+        tempfile.TemporaryDirectory(prefix="testzede_run_", ignore_cleanup_errors=True) as tmp,
+        tempfile.TemporaryDirectory(
+            prefix="testzede_progress_", ignore_cleanup_errors=True
+        ) as progress_tmp,
+    ):
         tmp_dir = Path(tmp)
+        progress_dir = Path(progress_tmp)
         _write_workspace(tmp_dir, unit, tests, runnable)
-
-        cmd = [sys.executable, "-I"]
-        if with_coverage:
-            cmd += ["-m", "coverage", "run", "--branch", f"--include={TARGET_MODULE}.py"]
-        cmd += _PYTEST_ARGS
-        try:
-            subprocess.run(
-                cmd,
-                check=False,
-                cwd=tmp,
-                env=_pytest_env(),
-                timeout=timeout,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+        if len(runnable) > 1:
+            shutil.copyfile(
+                Path(__file__).with_name("_pytest_progress.py"), tmp_dir / "conftest.py"
             )
-        except subprocess.TimeoutExpired:
-            outcomes.update({i: "timeout" for i in runnable})
-            return outcomes, None
 
-        reported = _parse_junit(tmp_dir / "report.xml")
-        for i in runnable:
-            # Hiç raporlanmayan modül: test fonksiyonu yok ya da süreç çöktü.
-            outcomes[i] = reported.get(i, "error")
-        return outcomes, _coverage_json(tmp_dir) if with_coverage else None
+        pending = set(runnable)
+        isolate = False
+        completed_run = False
+        while pending:
+            selected = {min(pending)} if isolate else pending
+            if len(selected) != len(runnable):
+                (progress_dir / "pending-tests.txt").write_text(
+                    "\n".join(f"test_{i:04d}.py" for i in sorted(selected)), encoding="utf-8"
+                )
+
+            interrupted = _run_pytest(tmp_dir, progress_dir, timeout, with_coverage)
+            if interrupted is None:
+                reported = _parse_junit(tmp_dir / "report.xml")
+                outcomes.update({i: reported.get(i, "error") for i in selected})
+                completed_run = True
+            else:
+                reported, active, seen = _read_progress(progress_dir / "progress.tsv")
+                outcomes.update({i: result for i, result in reported.items() if i in selected})
+                if active in selected:
+                    outcomes[active] = interrupted
+                elif len(selected) == 1:
+                    outcomes[next(iter(selected))] = interrupted
+                elif interrupted == "timeout" and not seen:
+                    # Başlatma süresi timeout'u aştı; testleri tek tek denemek anlamsız.
+                    outcomes.update({i: "timeout" for i in selected})
+                else:
+                    # Modüller arasında kesildi; sonuçları ayırmak için tek tek koş.
+                    isolate = True
+            pending.difference_update(outcomes)
+            if stop_on_timeout and interrupted == "timeout":
+                outcomes.update({i: "timeout" for i in pending})
+                pending.clear()
+
+        saved_coverage = completed_run or (tmp_dir / ".coverage").is_file()
+        return outcomes, _coverage_json(tmp_dir) if with_coverage and saved_coverage else None
 
 
 def _parse_junit(path: Path) -> dict[int, Outcome]:
@@ -188,9 +299,8 @@ def _parse_junit(path: Path) -> dict[int, Outcome]:
 
 def _coverage_json(tmp_dir: Path) -> dict | None:
     out = tmp_dir / "coverage.json"
-    subprocess.run(
+    run_killing_tree(
         [sys.executable, "-I", "-m", "coverage", "json", "-q", "-o", str(out)],
-        check=False,
         cwd=tmp_dir,
         env=child_env(),
         timeout=30,
