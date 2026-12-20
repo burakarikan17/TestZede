@@ -26,13 +26,13 @@ Snake Game, Amiral Battı, Labirent ve Fare) ayrı repolardadır.
 
 ## Teknoloji
 
-Python 3.11 · PySide6 + qt-material (arayüz) · networkx + matplotlib (graf) ·
+Python 3.11 · PySide6 (arayüz; özel açık/koyu tema, qt-material yalnızca geri dönüş teması) · networkx + matplotlib (graf) ·
 radon (metrikler) · coverage.py + pytest (çalıştırma) · Gymnasium (test üretim ortamı) + NumPy (Q-tablosu) ·
 pandas + Jinja2 (rapor) · scikit-learn (tahmin)
 
 ## Kurulum
 
-Gereksinim: Python **3.11**, Git. TestGenEval koşuları için Docker (opsiyonel).
+Gereksinim: Python **3.11**, Git. Docker gerekmez.
 
 ```bash
 git clone https://github.com/burakarikan17/TestZede.git testzede
