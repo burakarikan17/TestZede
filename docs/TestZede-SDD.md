@@ -1,6 +1,6 @@
 # TestZede — Yazılım Tasarım Dokümanı (SDD)
 
-Sürüm 1.0 · Tarih: 22-10-2026 · Yazılım sürümü: v0.3.1 (`develop` 9bfdb5f)
+Sürüm 1.0 · Tarih: 22-10-2026 (son güncelleme: 20-12-2026) · Yazılım sürümü: v0.3.2 (`develop` 7698976)
 Proje ekibi: Burak Arıkan, Emre Alma, Enes Öztürk
 
 # 1. GİRİŞ
@@ -11,7 +11,7 @@ Bu doküman, TestZede masaüstü yazılımının ve komut satırı araçlarını
 
 ## 1.2 Kapsam
 
-Doküman `src/testzede` altındaki kodun v0.3.1 sürümünü (`develop` 9bfdb5f) anlatır. Ders kapsamındaki dört ek uygulama (Test Bird, Snake Game, Amiral Battı, Labirent ve Fare) ayrı depolarda olduğu için kapsam dışıdır. Opsiyonel tahmin modülü (`prediction/`) tasarımda yer alır ancak sözleşme kapsamı dışındadır (EK-D, STD 2.2.1).
+Doküman `src/testzede` altındaki kodun v0.3.2 sürümünü (`develop` 7698976) anlatır. Ders kapsamındaki dört ek uygulama (Test Bird, Snake Game, Amiral Battı, Labirent ve Fare) ayrı depolarda olduğu için kapsam dışıdır. Opsiyonel tahmin modülü (`prediction/`) tasarımda yer alır ancak sözleşme kapsamı dışındadır (EK-D, STD 2.2.1).
 
 ## 1.3 Tanımlar ve kısaltmalar
 
@@ -34,7 +34,7 @@ Doküman `src/testzede` altındaki kodun v0.3.1 sürümünü (`develop` 9bfdb5f)
 - `docs/TestZede-Sozlesme.docx`: Kullanım, Teslim ve Destek Sözleşmesi, sürüm 1.0 (19/10/2026), EK-A … EK-D dahil.
 - `docs/TestZede-STD.docx`: STD sürüm 1.0, test case 3.1–3.9 ve v0.3.1 test kayıtları; kanıtlar `docs/std/v0.3.1/`.
 - `README.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`.
-- Kaynak kod: `src/testzede/` (v0.3.1), yapılandırma: `configs/default.yaml`, `configs/frozen.yaml`.
+- Kaynak kod: `src/testzede/` (v0.3.2), yapılandırma: `configs/default.yaml`, `configs/frozen.yaml`.
 
 ## 1.5 Diyagramlar hakkında
 

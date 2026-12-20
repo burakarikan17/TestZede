@@ -1,6 +1,6 @@
 # TestZede — Gereksinim Raporu v2
 
-Sürüm 2.0 · Tarih: 22-10-2026 · Yazılım sürümü: v0.3.1 (`develop` 9bfdb5f)
+Sürüm 2.0 · Tarih: 22-10-2026 (son güncelleme: 20-12-2026) · Yazılım sürümü: v0.3.2 (`develop` 7698976)
 Proje ekibi: Burak Arıkan, Emre Alma, Enes Öztürk
 
 # 1. GİRİŞ
@@ -18,7 +18,7 @@ Bu rapor TestZede'nin gereksinimlerini tek listede toplar, her birine kimlik (GE
 | STD | `docs/TestZede-STD.docx`, sürüm 1.0; test case 3.1–3.9, v0.3.1 kayıtları ve 19/12/2026 tarihli 3.8 ek koşusu (4.2) |
 | SDD | `docs/TestZede-SDD.md` / `.docx`, sürüm 1.0 |
 | README, ARCHITECTURE | Depodaki `README.md`, `ARCHITECTURE.md` |
-| Kod | `src/testzede/` (v0.3.1), `configs/`, `pyproject.toml`, `.github/workflows/ci.yml` |
+| Kod | `src/testzede/` (v0.3.2), `configs/`, `pyproject.toml`, `.github/workflows/ci.yml` |
 
 ## 1.3 Sürüm 1 hakkında
 
@@ -226,6 +226,6 @@ Bu bölümdeki konularda karar verilmemiştir; yalnızca dayanaklar yazılmışt
 
 1. Gereksinim Raporu v1 nerede? Depoda ve git geçmişinde yok. Varsa bu raporun §5'i ona göre güncellenmeli.
 2. GER-049 için görev panosuna README’deki “TestZede Trello panosu” bağlantısından erişilir.
-3. Dersin "Yazılım Şartnamesi" için istediği şablon depoda yok (`.gitignore`'daki `sozlesme/` klasörü yerel tutuluyor, bu makinede yok); K1 bu yüzden ekip kararı.
+3. Dersin "Yazılım Şartnamesi" için ayrı bir şablonu depoda yok; hocanın verdiği örnekler yalnızca sözleşme ve STD'dir. Bu nedenle EK-A … EK-D şartname sayıldı (§6, K1). Hocadan ayrıca doğrulanmadı.
 4. GER-032 doğrulandı. İki CLI koşusunda RL ortamının kullandığı tohumlar sırasıyla 37 ve 38 oldu. Üretilen test kodları ve süre dışındaki birim raporu değerleri iki koşuda eşleşti.
 5. Öncelikler kaynaktan alındı (Zorunlu/Opsiyonel + STD riski); ekip ayrıca puanlamak isterse bu sütun güncellenmeli.
