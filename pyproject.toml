@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "testzede"
-version = "0.3.2"
+version = "0.3.3"
 description = "Reinforcement Learning ile otomatik test case hazırlama"
 requires-python = ">=3.11,<3.12"
 dependencies = [
@@ -15,7 +15,7 @@ dependencies = [
     "radon",
     "coverage",
     "pytest",
-    "gymnasium",
+    "gymnasium>=1.0",
     "numpy",
     "pandas",
     "jinja2",

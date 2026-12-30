@@ -1,8 +1,10 @@
+import csv
 from pathlib import Path
 
 import openpyxl
 import pytest
 
+from testzede import cli
 from testzede.batch.runner import (
     BatchConfig,
     mutation_stage,
@@ -17,6 +19,7 @@ from testzede.datasets.splits import build_splits, write_splits
 from testzede.domain.models import CodeUnit, MutationReport, Prediction, RunStats, TestCase
 from testzede.execution.executor import SandboxExecutor
 from testzede.mutation.engine import MutationRun
+from testzede.rl import trainer
 from testzede.rl.env import EnvConfig
 from testzede.rl.trainer import RLConfig
 
@@ -125,6 +128,53 @@ def test_config_mutation_switch():
     assert BatchConfig.from_mapping({"batch": {"mutation": False}}).mutation is None
     assert callable(BatchConfig.from_mapping({"batch": {"mutation": True}}).mutation)
     assert callable(BatchConfig.from_mapping(load_config(Path("configs/default.yaml"))).mutation)
+
+
+def test_batch_seed_per_unit_is_reproducible(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Aynı CLI koşusunda her birimin tohumu, test kodu ve rapor değerleri tekrarlanır."""
+    data_dir = tmp_path / "data"
+    _write_small67(data_dir, [SIGN, "def increment(x: int):\n    return x + 1\n"])
+    config = tmp_path / "batch.yaml"
+    config.write_text("agent:\n  max_steps: 5\nbatch:\n  seed: 37\n", encoding="utf-8")
+    episodes = []
+    run_episode = trainer.run_episode
+
+    def record_episode(env, agent, *, seed):
+        episode = run_episode(env, agent, seed=seed)
+        episodes.append((env.unit.uid, env.np_random_seed, episode.tests))
+        return episode
+
+    monkeypatch.setattr(trainer, "run_episode", record_episode)
+    outputs = []
+    for name in ("first", "repeat"):
+        episodes.clear()
+        reports = tmp_path / name
+        args = [
+            "batch",
+            "--dataset",
+            "small67",
+            "--config",
+            str(config),
+            "--data-dir",
+            str(data_dir),
+            "--reports-dir",
+            str(reports),
+            "--formats",
+            "csv",
+        ]
+        assert cli.main(args) == 0
+        assert [(uid, seed) for uid, seed, _ in episodes] == [("small67/1", 37), ("small67/2", 38)]
+        assert all(tests for _, _, tests in episodes)
+        (csv_path,) = reports.glob("*/small67/results.csv")
+        with csv_path.open(encoding="utf-8-sig", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        assert [row["status"] for row in rows] == ["ok", "ok"]
+        for row in rows:
+            del row["execution_time_s"]
+        outputs.append((list(episodes), rows))
+    assert outputs[0] == outputs[1]
 
 
 def test_run_batch_reports_progress_and_stops(executor):

@@ -1,10 +1,12 @@
 import pytest
 from conftest import FakeExecutor
+from gymnasium.utils.env_checker import check_env
 
 from testzede.domain.models import CodeUnit, TestCase
 from testzede.rl.actions import ACTION_NAMES
 from testzede.rl.env import EnvConfig, TestGenEnv
 from testzede.rl.signature import SignatureError
+from testzede.rl.state import state_count
 from testzede.rl.trainer import RLConfig, generate_tests
 
 BOUNDARY = ACTION_NAMES.index("BOUNDARY")
@@ -12,6 +14,14 @@ NEGATIVE = ACTION_NAMES.index("NEGATIVE")
 EMPTY = ACTION_NAMES.index("EMPTY")
 FROM_DOCSTRING = ACTION_NAMES.index("FROM_DOCSTRING")
 MUTATE_BEST = ACTION_NAMES.index("MUTATE_BEST")
+
+
+def test_gymnasium_contract(sign_unit: CodeUnit, sign_executor: FakeExecutor) -> None:
+    """Ortamın Gymnasium API’sine ve Q-tablosunun boyutlarına uyduğunu doğrular."""
+    env = TestGenEnv(sign_unit, sign_executor, config=EnvConfig(bins=3))
+    check_env(env, skip_render_check=True)
+    assert env.observation_space.n == state_count(3)
+    assert env.action_space.n == len(ACTION_NAMES)
 
 
 def test_steps_union_coverage_until_all_branches_hit(sign_unit, sign_executor):

@@ -42,19 +42,19 @@ def test_coverage_json_returns_none_when_no_data_file(tmp_path):
 
 def test_coverage_json_returns_target_entry(tmp_path, monkeypatch):
     payload = {"files": {"target.py": {"executed_lines": [1]}, "other.py": {}}}
-    monkeypatch.setattr(coverage_runner.subprocess, "run", _fake_json_run(payload))
+    monkeypatch.setattr(coverage_runner, "run_killing_tree", _fake_json_run(payload))
     assert _coverage_json(tmp_path) == {"executed_lines": [1]}
 
 
 def test_coverage_json_returns_none_when_target_not_in_files(tmp_path, monkeypatch):
     monkeypatch.setattr(
-        coverage_runner.subprocess, "run", _fake_json_run({"files": {"other.py": {}}})
+        coverage_runner, "run_killing_tree", _fake_json_run({"files": {"other.py": {}}})
     )
     assert _coverage_json(tmp_path) is None
 
 
 def test_coverage_json_without_files_key(tmp_path, monkeypatch):
-    monkeypatch.setattr(coverage_runner.subprocess, "run", _fake_json_run({}))
+    monkeypatch.setattr(coverage_runner, "run_killing_tree", _fake_json_run({}))
     assert _coverage_json(tmp_path) is None
 
 

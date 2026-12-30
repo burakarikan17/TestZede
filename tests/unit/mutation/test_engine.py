@@ -79,7 +79,9 @@ class Fakes:
             self.behavior(unit.source), self.baseline_seconds, self.all_lines, self.covered_lines
         )
 
-    def run_outcomes(self, unit: CodeUnit, tests, *, timeout: float) -> dict[str, str]:
+    def run_outcomes(
+        self, unit: CodeUnit, tests, *, timeout: float, stop_on_timeout: bool = False
+    ) -> dict[str, str]:
         self.mutant_calls.append((unit.source, timeout))
         with self._lock:
             self._active += 1

@@ -1,8 +1,7 @@
 """Test üretim ortamı: bir epizot tek bir ``CodeUnit`` üzerinde geçer.
 
-API gymnasium'a benzer (``reset`` / ``step`` → ``obs, reward, terminated,
-truncated, info``) ama gymnasium'a bağımlı değildir; gözlem Q-tablosu satır
-indeksidir.
+Gymnasium ortamında gözlem Q-tablosunun satır indeksi, eylem ise girdi
+üretim stratejisinin indeksidir.
 
 Her adımda yalnızca yeni test çalıştırılır; kapsanan satır ve branch kümeleri
 ortamda birleştirilir (her adımda tüm paketi baştan koşturmak yavaştır).
@@ -14,12 +13,15 @@ import random
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+import gymnasium as gym
+from gymnasium.spaces import Discrete
+
 from testzede.domain.models import CodeUnit, CoverageReport, RunStats, TestCase
 from testzede.rl.actions import ACTION_NAMES, ACTION_REGISTRY, ActionContext
 from testzede.rl.executor import Executor, TestRunOutcome
 from testzede.rl.reward import RewardWeights, branch_rate, compute_reward, line_rate
 from testzede.rl.signature import extract_params, is_generator, parse_seed_inputs
-from testzede.rl.state import discretize, state_index
+from testzede.rl.state import discretize, state_count, state_index
 from testzede.rl.synthesizer import output_class, synthesize
 
 
@@ -74,7 +76,7 @@ class EpisodeState:
         return RunStats(self.generated, self.compiled, self.execution_time_s)
 
 
-class TestGenEnv:
+class TestGenEnv(gym.Env[int, int]):
     """RL test üretim ortamı.
 
     ``baseline`` verilirse (kullanıcının kendi testleri, US-3 artırım) her epizot bu
@@ -97,6 +99,7 @@ class TestGenEnv:
         config: EnvConfig | None = None,
         baseline: Sequence[TestCase] = (),
     ) -> None:
+        super().__init__()
         self.unit = unit
         self.baseline = tuple(baseline)
         self._baseline_run: TestRunOutcome | None = None
@@ -104,8 +107,10 @@ class TestGenEnv:
         self.weights = weights or RewardWeights()
         self.config = config or EnvConfig()
         self.n_actions = len(ACTION_NAMES)
+        self.action_space = Discrete(self.n_actions)
+        self.observation_space = Discrete(state_count(self.config.bins))
         self.episode = EpisodeState()
-        self._rng = random.Random()
+        self._rng = random.Random(self.np_random_seed)
         self._params = ()
         self._seeds: tuple[tuple, ...] = ()
         self._generator = False
@@ -124,8 +129,12 @@ class TestGenEnv:
         )
         return state_index(state, self.config.bins)
 
-    def reset(self, *, seed: int | None = None) -> tuple[int, dict]:
-        self._rng = random.Random(seed)
+    def reset(self, *, seed: int | None = None, options: dict | None = None) -> tuple[int, dict]:
+        """Yeni epizodu başlatır ve ilk Q-tablosu indeksini döndürür."""
+        super().reset(seed=seed)
+        if seed is not None:
+            # Girdi stratejileri önceki sürümlerdeki Python RNG dizisini korur.
+            self._rng.seed(self.np_random_seed)
         self._params = extract_params(self.unit)
         self._seeds = parse_seed_inputs(self.unit)
         self._generator = is_generator(self.unit)
@@ -166,6 +175,8 @@ class TestGenEnv:
         return self._fully_covered(self.episode.report())
 
     def step(self, action: int) -> tuple[int, float, bool, bool, dict]:
+        if not self.action_space.contains(action):
+            raise ValueError(f"Geçersiz eylem indeksi: {action}")
         ep = self.episode
         before = ep.report()
         ep.step += 1

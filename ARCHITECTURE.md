@@ -142,7 +142,7 @@ Her **epizot** bir `CodeUnit` (test edilen fonksiyon) üzerinde geçer.
 | Ödül | `r = α·Δline + β·Δbranch + γ·yeni_çıktı_sınıfı − δ·(geçersiz/timeout) − ε` (ε: test başı maliyet; gereksiz test üretimini cezalandırır, optimum test sayısına yaklaştırır) |
 | Bitiş | %100 branch coverage, maksimum adım ya da N adım boyunca coverage artışı olmaması |
 | Oracle | Girdi, referans (canonical) çözümde çalıştırılır; çıktı `assert` olarak yazılır (regresyon oracle'ı). İstisna fırlatan girdiler `pytest.raises` testine dönüşür. |
-| Ajan | Tabular Q-learning (ε-greedy, NumPy Q-tablosu). Ortam (`rl/env.py`) gymnasium'a benzer `reset()` / `step()` API'si sunar ama gymnasium'a bağımlı değildir; PPO / stable-baselines3 yoktur. |
+| Ajan | Tabular Q-learning (ε-greedy, NumPy Q-tablosu). Ortam (`rl/env.py`) bir `gymnasium.Env` alt sınıfıdır. Ayrık gözlem uzayı Q-tablosunun satırlarını, ayrık eylem uzayı girdi üretim stratejilerini indeksler. |
 | Kullanıcı testleri (US-3 artırım) | Kullanıcı kendi test dosyasını verirse ortam her epizoda bu testlerin coverage'ıyla başlar; RL yalnızca kapsanmayan satır/dallar için test ekler. Test dosyasındaki kaynak modülü import'ları `target`'a çevrilir. Kullanıcı testleri zaten tam kapsıyorsa test üretilmez. Sonuç "kullanıcı testleri" ve "kullanıcı testleri + RL" coverage'ı olarak iki değer verir. |
 | Generator fonksiyonları | Oracle ve üretilen testler ilk `GENERATOR_LIMIT` (50) öğeyi `list(islice(f(...), 50))` ile tüketir; aksi halde gövde hiç çalışmaz. |
 

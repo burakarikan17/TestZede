@@ -68,7 +68,11 @@ def _classify(
     ignored: set[str],
 ) -> str:
     """Mutantı koşturur: ``timeout`` / ``killed`` / ``survived``. Karar dışı testler sayılmaz."""
-    outcomes = run_outcomes(replace(unit, source=mutant.source), tests, timeout=timeout)
+    # Karar dışı testler sonucu etkilemez; koşturmaya gerek yok. İlk timeout kararı belirler.
+    decisive_tests = [t for t in tests if t.name not in ignored]
+    outcomes = run_outcomes(
+        replace(unit, source=mutant.source), decisive_tests, timeout=timeout, stop_on_timeout=True
+    )
     decisive = [o for name, o in outcomes.items() if name not in ignored]
     if "timeout" in decisive:
         return "timeout"

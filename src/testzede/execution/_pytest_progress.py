@@ -6,13 +6,21 @@ from pathlib import Path
 import pytest
 
 _WORKSPACE = Path(__file__).parent
-_PROGRESS = _WORKSPACE / "progress.tsv"
-_SELECTION = _WORKSPACE / "pending-tests.txt"
-_PENDING = set(_SELECTION.read_text(encoding="utf-8").splitlines()) if _SELECTION.exists() else None
+# Dizin yolu ortamdan çekilir; test kodu bulamasın diye pop edilir. Yoksa eklenti pasif kalır.
+_DIR = os.environ.pop("TESTZEDE_PROGRESS_DIR", None)
+_PROGRESS = Path(_DIR) / "progress.tsv" if _DIR else None
+_SELECTION = Path(_DIR) / "pending-tests.txt" if _DIR else None
+_PENDING = (
+    set(_SELECTION.read_text(encoding="utf-8").splitlines())
+    if _SELECTION is not None and _SELECTION.exists()
+    else None
+)
 _FAILED: dict[str, str] = {}
 
 
 def _record(path: Path, state: str) -> None:
+    if _PROGRESS is None:
+        return
     with _PROGRESS.open("a", encoding="utf-8") as progress:
         progress.write(f"{path.name}\t{state}\n")
 

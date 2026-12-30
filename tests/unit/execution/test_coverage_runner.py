@@ -135,3 +135,26 @@ def test_internal_failure_never_raises(monkeypatch):
     r = run_tests(_unit(), [_t("a", "def test_a():\n    pass")])
     assert r.test_outcomes == {"a": "error"}
     assert r.stats.compiled == 0
+
+
+def test_test_code_cannot_forge_other_tests_results():
+    forge = (
+        "import os\n"
+        "def test_forge():\n"
+        "    with open('progress.tsv', 'a') as fh:\n"
+        "        for n in ('test_0001.py', 'test_0002.py'):\n"
+        "            fh.write(n + '\\tpassed\\n')\n"
+        "    os._exit(0)\n"
+    )
+    r = run_tests(
+        _unit(),
+        [
+            _t("forge", forge),
+            _t("bad", "def test_bad():\n    assert f(1) == 99"),
+            _t("ok", "def test_ok():\n    assert f(1) == 1"),
+        ],
+        timeout=10.0,
+    )
+    assert r.test_outcomes["bad"] == "failed"
+    assert r.test_outcomes["forge"] == "error"
+    assert r.test_outcomes["ok"] == "passed"

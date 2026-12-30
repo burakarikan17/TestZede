@@ -12,6 +12,7 @@ Kullanıcı kaynaklı hatalar ``Hata: ...`` mesajıyla bildirilir, çıkış kod
 from __future__ import annotations
 
 import argparse
+import io
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -193,8 +194,16 @@ _COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
 }
 
 
+def _use_utf8_output() -> None:
+    """Çıktıyı UTF-8'e alır; yönlendirilen çıktı Windows'ta sistem kod sayfasını kullanır."""
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Komut satırı girişi; çıkış kodunu döndürür (0: başarılı)."""
+    _use_utf8_output()
     args = _build_parser().parse_args(argv)
     try:
         return _COMMANDS[args.command](args)
