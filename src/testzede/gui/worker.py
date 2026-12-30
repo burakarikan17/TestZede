@@ -108,8 +108,8 @@ class TaskRunner(QObject):
 
     @Slot()
     def _cleanup(self) -> None:
-        if self._worker is not None:
-            self._worker.deleteLater()
+        # ``finished`` iş parçacığı tam kapanmadan gelir. Nesneleri Python siler; ayrıca
+        # ``deleteLater`` çağrılırsa kapanan iş parçacığı worker'ı ikinci kez silip çökebilir.
         if self._thread is not None:
-            self._thread.deleteLater()
+            self._thread.wait()
         self._thread = self._worker = None
