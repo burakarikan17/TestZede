@@ -1,8 +1,8 @@
 # SonarQube bulguları
 
-Tarama: SonarQube Community Build 26.10, `develop` (2026-10-19). Ana sayfa: [sonarqube-dashboard.png](sonarqube-dashboard.png).
+Tarama: SonarQube Community Build 26.10, v0.3.3 adayı (2026-12-30; `develop` f8cd32f + #47, #49, #52). Ana sayfa: [sonarqube-dashboard.png](sonarqube-dashboard.png).
 
-Sonuç: Quality Gate **Passed**, Coverage %96.3, Duplications %0.5, Reliability A, Security A, Maintainability A.
+Sonuç: Quality Gate **Passed**, Coverage %95.8, Duplications %0.4, Reliability A, Security A, Maintainability A.
 
 ## Düzeltilenler
 
