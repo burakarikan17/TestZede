@@ -1,6 +1,6 @@
 # TestZede — Gereksinim Raporu v2
 
-Sürüm 2.0 · Tarih: 20-12-2026 (ilk sürüm: 22-10-2026) · Yazılım sürümü: v0.3.2 (`develop` 7698976)
+Sürüm 2.0 · Tarih: 30-12-2026 (ilk sürüm: 22-10-2026) · Yazılım sürümü: v0.3.2 (`develop` 7698976)
 Proje ekibi: Burak Arıkan, Emre Alma, Enes Öztürk
 
 # 1. GİRİŞ
@@ -92,7 +92,7 @@ Depoda ve git geçmişinde "Gereksinim Raporu v1" adlı bir belge bulunamadı. B
 | GER-042 | Alt süreç bir güvenlik izolasyonu değildir (dosya sistemi ve ağı kısıtlamaz); müşteri güvenmediği kodu çalıştırmaz. | Zorunlu | Sözleşme 7.4; EK-C "Bilinen sınır" | İnceleme |
 | GER-043 | Yazılım kaynak koduyla ve sürüm etiketiyle (GitHub release) teslim edilir. | Zorunlu | Sözleşme 3.1 | İnceleme: `v0.3.1` etiketi |
 | GER-044 | Kurulum README'deki adımlarla yapılır; süresi 1 iş günüdür. | Zorunlu | Sözleşme 3.4 | İnceleme (README "Kurulum") |
-| GER-045 | Kabul testi STD senaryolarıyla 26 Ekim 2026'da yapılır; her hata için 3, çökme için 10 puan düşülür. | Zorunlu | Sözleşme 6.2.1, 6.2.3, 6.3 | Kabul testi (STD 3.1–3.9) |
+| GER-045 | Kabul testi STD senaryolarıyla 30 Aralık 2026'da yapılır; her hata için 3, çökme için 10 puan düşülür. | Zorunlu | Sözleşme 6.2.1, 6.2.3, 6.3 | Kabul testi (STD 3.1–3.9) |
 | GER-046 | Teslimden sonra en az bir oturumda tüm ekranlar gösterilir. | Zorunlu | Sözleşme 5.2 | İnceleme (süreç) |
 | GER-047 | Kabulden sonra 3 ay ücretsiz destek; bildirilen hataya 2 iş günü içinde ilk müdahale. | Zorunlu | Sözleşme 7.1–7.3 | İnceleme (süreç) |
 
